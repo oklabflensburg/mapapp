@@ -60,7 +60,7 @@ const heading = useTemplateRef<HTMLElement>('stepHeading')
 const addButton = useTemplateRef<ComponentPublicInstance>('addButton')
 const draftType = ref('')
 const draftSide = ref<AspectSide>('center')
-const draftValues = ref<Record<string, string>>({})
+const draftValues = ref(new Map<string, string>())
 const openAttribute = ref<string>()
 
 const draftTypeLabel = computed(() => typeOptions.value.find(option => option.name === draftType.value)?.label ?? draftType.value)
@@ -70,7 +70,7 @@ const draftAttributes = computed(() => {
   const approved = new Set(matchingRows.value.flatMap(row => row.approvedKeys))
   return attributes.filter(attribute => !approved.has(attribute.key))
 })
-const hasDraftValues = computed(() => draftAttributes.value.some(attribute => draftValues.value[attribute.key]))
+const hasDraftValues = computed(() => draftAttributes.value.some(attribute => draftValues.value.get(attribute.key)))
 defineExpose({ hasDraftValues })
 
 watch(wizardStep, (step, previousStep) => {
@@ -106,7 +106,7 @@ function closeWizard(): void {
   wizardStep.value = null
 }
 function resetDetails(): void {
-  draftValues.value = {}
+  draftValues.value.clear()
   openAttribute.value = undefined
 }
 function back(): void {
@@ -124,7 +124,7 @@ function chooseSide(side: AspectSide): void {
 }
 function draftValueOptions(key: string, values: string[]) {
   const options = values.map(value => ({ value, label: valueLabel(draftType.value, draftSide.value, key, value) }))
-  if (draftValues.value[key]) {
+  if (draftValues.value.get(key)) {
     options.unshift({ value: '', label: t('crossSection.wizard.clearValue') })
   }
   return options
@@ -132,12 +132,12 @@ function draftValueOptions(key: string, values: string[]) {
 function commitDraft(): void {
   if (!hasDraftValues.value) return
   const values = Object.fromEntries(draftAttributes.value.flatMap(({ key }) => {
-    const value = draftValues.value[key]
+    const value = draftValues.value.get(key)
     return value ? [[key, value]] : []
   }))
   const row = matchingRows.value.find(row => row.approvedKeys.length === 0)
   if (row) {
-    Object.assign(row.values, values)
+    row.values = { ...row.values, ...values }
   } else {
     rows.value.push({ type: draftType.value, side: draftSide.value, values, approvedKeys: [] })
   }
@@ -270,8 +270,8 @@ function commitDraft(): void {
             @click="openAttribute = openAttribute === attribute.key ? undefined : attribute.key"
           >
             <span>{{ labels.label(attribute.key) }}</span>
-            <span v-if="draftValues[attribute.key] && openAttribute !== attribute.key" class="detail-value">
-              {{ valueLabel(draftType, draftSide, attribute.key, draftValues[attribute.key]!) }}
+            <span v-if="draftValues.get(attribute.key) && openAttribute !== attribute.key" class="detail-value">
+              {{ valueLabel(draftType, draftSide, attribute.key, draftValues.get(attribute.key)!) }}
             </span>
             <i class="pi pi-chevron-down" aria-hidden="true" />
           </button>
@@ -279,13 +279,14 @@ function commitDraft(): void {
             <template v-if="draftAttributes.length === 1 || openAttribute === attribute.key">
               <label v-if="draftAttributes.length === 1" :for="`${wizardId}-value-${index}`">{{ labels.label(attribute.key) }}</label>
               <Select
-                v-model="draftValues[attribute.key]"
+                :model-value="draftValues.get(attribute.key)"
                 :input-id="`${wizardId}-value-${index}`"
                 :options="draftValueOptions(attribute.key, attribute.values)"
                 option-label="label"
                 option-value="value"
                 :aria-label="labels.label(attribute.key)"
                 :placeholder="t('crossSection.wizard.chooseValue')"
+                @update:model-value="draftValues.set(attribute.key, $event)"
               />
             </template>
           </div>
