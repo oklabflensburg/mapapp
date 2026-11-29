@@ -31,7 +31,10 @@ const catalog = {
   wayVocabularies: {},
   aspectTypes: [
     { name: 'sidewalk', attributes: [{ key: 'width', kind: 'range', values: ['<1', '>2'], labels: { '<1': '< 1 m', '>2': '> 2 m' } }] },
-    { name: 'surface', attributes: [{ key: 'material', kind: 'choice', values: ['asphalt', 'gravel'] }] },
+    { name: 'surface', attributes: [
+      { key: 'material', kind: 'choice', values: ['asphalt', 'gravel'] },
+      { key: 'condition', kind: 'choice', values: ['smooth', 'rough'] },
+    ] },
   ],
 }
 
@@ -55,6 +58,7 @@ const nodeRequests = []
 const groups = []
 const groupRequests = []
 let failNext = false
+let failObservationKey
 let nextNodeId = 1
 let nextGroupId = 1
 
@@ -110,6 +114,9 @@ await page.route('**/api/node-groups', async route => {
   if (route.request().method() === 'GET') return route.fulfill({ json: groups })
   const input = route.request().postDataJSON()
   groupRequests.push(input)
+  if (failObservationKey && input.tags?.[0]?.key === failObservationKey) {
+    return route.fulfill({ status: 503, json: { error: 'Simulated failure' } })
+  }
   let group = input.id != null ? groups.find(node => node.id === input.id) : undefined
   if (!group) {
     group = {
@@ -140,14 +147,14 @@ const drawer = page.locator('.p-drawer')
 const composer = drawer.locator('.cross-section-composer')
 const wizard = composer.locator('.wizard')
 const addObservation = composer.getByRole('button', { name: 'Add observation', exact: true })
-const closeWizard = wizard.getByRole('button', { name: 'Close', exact: true })
+const wizardBack = wizard.getByRole('button', { name: 'Back', exact: true })
 const typeHeading = wizard.getByRole('heading', { name: 'What do you want to observe?', exact: true })
 const save = drawer.getByRole('button', { name: 'Save', exact: true })
 const abort = drawer.getByRole('button', { name: 'Abort', exact: true })
 // The drawing step's bottom bar: accept opens the observation panel, cancel
 // discards the drawn batch.
 const accept = page.locator('.draw-controls').getByRole('button', { name: 'Confirm', exact: true })
-const drawCancel = page.locator('.draw-controls').getByRole('button', { name: 'Abort', exact: true })
+const drawCancel = page.locator('.draw-controls').getByRole('button', { name: 'Cancel', exact: true })
 
 async function ready() {
   await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
@@ -161,13 +168,16 @@ async function closeEditor() {
 
 // Drafts one observation through the auto-opened wizard: element type,
 // position across the way, then one attribute value.
-async function draftObservation(type, side, attribute, value) {
+async function selectObservation(type, side, attribute, value) {
   await wizard.getByRole('button', { name: type, exact: true }).click()
   await expect(save).toBeHidden()
   await wizard.getByRole('button', { name: side, exact: true }).click()
   await expect(save).toBeHidden()
   await wizard.getByRole('combobox', { name: attribute, exact: true }).click()
   await page.getByRole('option', { name: value, exact: true }).click()
+}
+
+async function submitObservation() {
   await wizard.getByRole('button', { name: 'Add observation', exact: true }).click()
   await expect(wizard).toHaveCount(0)
   await expect(save).toBeEnabled()
@@ -190,6 +200,8 @@ try {
   await expect(drawer).toBeHidden()
   await expect(accept).toBeVisible()
   await expect(drawCancel).toBeVisible()
+  await expect(accept).toHaveText('Confirm')
+  await expect(drawCancel).toHaveText('Cancel')
   assert.equal(nodeRequests.length, 0, 'drawn nodes are not saved yet')
 
   // Escape discards the drawn nodes and leaves edit mode.
@@ -205,7 +217,7 @@ try {
   await page.mouse.click(400, 280)
   await accept.click()
   await expect(drawer).toBeVisible()
-  await expect(typeHeading).toBeVisible()
+  await expect(typeHeading).toBeFocused()
   await expect(save).toBeEnabled()
   // The panel flies out over at least three quarters of the screen; wait
   // for the slide-in to finish before measuring.
@@ -215,11 +227,11 @@ try {
   // Creation mode drafts through the wizard, including after closing it.
   await expect(drawer.getByLabel('Name', { exact: true })).toHaveCount(0)
   await expect(drawer.getByRole('button', { name: 'Add tag', exact: true })).toHaveCount(0)
-  await closeWizard.click()
+  await wizardBack.click()
   await expect(wizard).toHaveCount(0)
   await addObservation.click()
   await expect(typeHeading).toBeFocused()
-  await closeWizard.click()
+  await wizardBack.click()
   // Without parents the headline stays at its fallback.
   await expect(page.locator('.p-drawer-header')).toContainText('Add node')
   // Further placements go through the map strip left above the panel.
@@ -235,19 +247,19 @@ try {
   await expect(drawer).toBeHidden()
   assert.equal(nodeRequests.length, 0, 'escape saves nothing')
 
-  // A drafted observation survives further placements; saving the range
-  // creates exactly one observation relation from it.
+  // A selection survives further placements. Adding it in the wizard saves
+  // the range and opens the observation overview directly.
   await add.click()
   await page.mouse.click(400, 280)
   await accept.click()
   await expect(typeHeading).toBeVisible()
-  await draftObservation('sidewalk', 'Left', 'width', '> 2 m')
-  await expect(drawer.locator('.observation').first()).toContainText('sidewalk')
-  // A further placement after accepting extends the range; the draft
-  // survives it. The click goes through the map strip above the panel.
+  await selectObservation('sidewalk', 'Left', 'width', '> 2 m')
+  // A further placement through the map strip extends the range.
   await page.mouse.click(430, 120)
+  await expect(wizard.getByRole('combobox', { name: 'width', exact: true })).toContainText('> 2 m')
+  await expect(drawer.locator('.observation')).toHaveCount(0)
+  await submitObservation()
   await expect(drawer.locator('.observation').first()).toContainText('sidewalk')
-  await save.click()
   await expect(abort).toHaveCount(0)
   await expect(drawer).toBeVisible()
   const rangeNodes = nodes.length
@@ -374,9 +386,9 @@ try {
   await add.click()
   await page.mouse.click(455, 345)
   await accept.click()
-  await draftObservation('surface', 'Center', 'material', 'asphalt')
+  await selectObservation('surface', 'Center', 'material', 'asphalt')
   const pointGroupCount = groupRequests.length
-  await save.click()
+  await submitObservation()
   await expect(abort).toHaveCount(0)
   await expect(drawer).toBeVisible()
   assert.equal(groupRequests.length, pointGroupCount + 1, 'the point observation is its own relation')
@@ -480,9 +492,9 @@ try {
   await accept.click()
   await expect(save).toBeEnabled()
   await expect(page.locator('.p-drawer-header')).toContainText('Street Alpha, Street Beta')
-  await draftObservation('surface', 'Center', 'material', 'gravel')
+  await selectObservation('surface', 'Center', 'material', 'gravel')
   const crossStreetStart = nodeRequests.length
-  await save.click()
+  await submitObservation()
   await expect(abort).toHaveCount(0)
   const crossStreetRequests = nodeRequests.slice(crossStreetStart)
   assert.deepEqual(crossStreetRequests.map(node => node.parent.providerNodeId), ['w-street-a', 'w-street-a', 'w-street-b', 'w-street-b'])
@@ -513,9 +525,9 @@ try {
     await page.mouse.click(point.x, point.y)
   }
   await accept.click()
-  await draftObservation('sidewalk', 'Left', 'width', '< 1 m')
+  await selectObservation('sidewalk', 'Left', 'width', '< 1 m')
   const reversedStart = nodeRequests.length
-  await save.click()
+  await submitObservation()
   await expect(abort).toHaveCount(0)
   const reversedBatch = nodeRequests.slice(reversedStart)
   assert.deepEqual(reversedBatch.map(node => node.parent.providerNodeId), ['w-street-a', 'w-street-a'])
@@ -543,24 +555,68 @@ try {
   await accept.click()
   await expect(drawer).toBeVisible()
   await expect(typeHeading).toBeVisible()
-  await draftObservation('surface', 'Center', 'material', 'asphalt')
+  await selectObservation('surface', 'Center', 'material', 'asphalt')
+  const condition = wizard.getByRole('combobox', { name: 'condition', exact: true })
+  await condition.click()
+  await page.getByRole('option', { name: 'smooth', exact: true }).click()
   // A further placement through the map strip above the open panel.
   await page.mouse.click(180, 150)
-  await expect(drawer.locator('.observation').first()).toContainText('surface')
-  await expect(save).toBeEnabled()
+  await expect(wizard.getByRole('combobox', { name: 'material', exact: true })).toContainText('asphalt')
+  const wizardSubmit = wizard.getByRole('button', { name: 'Add observation', exact: true })
+  await expect(wizardSubmit).toBeEnabled()
   await page.waitForTimeout(500)
   const mobileBounds = await drawer.boundingBox()
-  const saveBounds = await save.boundingBox()
+  const saveBounds = await wizardSubmit.boundingBox()
   assert.ok(mobileBounds.y >= 150 && mobileBounds.height >= 620 && mobileBounds.width <= 390, 'mobile panel covers at least 75% of the screen')
   assert.ok(saveBounds.y >= mobileBounds.y && saveBounds.y + saveBounds.height <= 844, 'save remains reachable while content scrolls')
   await drawer.scrollIntoViewIfNeeded()
   await page.screenshot({ path: '/tmp/map-bottom-editor-mobile.png' })
-  await save.click()
+  // The first attribute saves, the second fails, and retry keeps both values.
+  failObservationKey = 'surface.center.condition'
+  await wizardSubmit.click()
+  await expect(drawer.getByRole('alert')).toBeVisible()
+  await expect(condition).toContainText('smooth')
+  assert.equal(groups.length, 1)
+  const savedMaterialId = groups[0].id
+  failObservationKey = undefined
+  const pointsAfterError = nodeRequests.length
+  await wizard.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(wizard).toHaveCount(0)
   await expect(abort).toHaveCount(0)
-  assert.deepEqual(groupRequests.at(-1).tags, [{ key: 'surface.center.material', value: 'asphalt' }])
+  assert.equal(nodeRequests.length, pointsAfterError, 'retry reuses the already saved points')
+  assert.equal(groupRequests.at(-2).id, savedMaterialId, 'retry reuses the already saved observation')
+  assert.equal(groups.length, 2, 'each selected attribute creates one observation')
+  assert.deepEqual(groups.flatMap(group => group.tags), [
+    { key: 'surface.center.material', value: 'asphalt' },
+    { key: 'surface.center.condition', value: 'smooth' },
+  ])
   assert.deepEqual(groupRequests.at(-1).members.map(member => member.id), nodes.slice(-2).map(node => node.id))
   await closeEditor()
-  console.log('PASS: drawing step with accept/cancel before the observation panel, auto-opened wizard without name or free tag fields, range and point observation relations, drafts preserved across placements, cancel, escape, per-node OSM/custom parents, cross-street relations, parent labels after reload, way direction, retry, mobile layout')
+
+  // The visible drawing and wizard actions follow the saved language.
+  await page.getByRole('button', { name: 'Profile', exact: true }).click()
+  await page.locator('#setting-locale').click()
+  await page.getByRole('option', { name: 'German', exact: true }).click()
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click()
+  await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'Knoten hinzufügen', exact: true }).click()
+  await page.mouse.click(150, 250)
+  const drawControls = page.locator('.draw-controls')
+  const germanConfirm = drawControls.getByRole('button', { name: 'Übernehmen', exact: true })
+  await expect(drawControls.getByRole('button', { name: 'Abbrechen', exact: true })).toHaveText('Abbrechen')
+  await expect(germanConfirm).toHaveText('Übernehmen')
+  await germanConfirm.click()
+  const germanBack = wizard.getByRole('button', { name: 'Zurück', exact: true })
+  const germanClose = drawer.getByRole('button', { name: 'Bedienfeld schließen', exact: true })
+  await expect(germanBack).toHaveText('Zurück')
+  await expect(germanClose).toHaveText('')
+  await expect(drawer.getByRole('button', { name: 'Speichern', exact: true })).toHaveText('Speichern')
+  await wizard.getByRole('button', { name: 'sidewalk', exact: true }).click()
+  await germanClose.click()
+  await expect(drawer).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Knoten hinzufügen', exact: true })).toHaveAttribute('aria-pressed', 'false')
+
+  console.log('PASS: drawing step with accept/cancel before the observation panel, auto-opened wizard without name or free tag fields, range and point observation relations, drafts preserved across placements, cancel, escape, per-node OSM/custom parents, cross-street relations, parent labels after reload, way direction, retry, mobile layout, localized action labels')
 } finally {
   await browser.close()
 }

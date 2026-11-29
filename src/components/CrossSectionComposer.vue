@@ -11,10 +11,13 @@ const wizardStep = defineModel<ObservationWizardStep>('step', { required: true }
 const props = defineProps<{
   readonly?: boolean
   autoOpenWizard?: boolean
+  saving?: boolean
+  saveFailed?: boolean
 }>()
+const emit = defineEmits<{ submit: [draft: AspectRow] }>()
 const catalog = useEditingCatalogStore()
 const labels = useTagKeyLabelsStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const types = computed(() => catalog.aspectTypes)
 const typeOptions = computed(() => types.value.map(type => ({ ...type, label: labels.label(type.name) })))
 const sideOptions = computed(() => SIDES.map(side => ({
@@ -61,7 +64,6 @@ const addButton = useTemplateRef<ComponentPublicInstance>('addButton')
 const draftType = ref('')
 const draftSide = ref<AspectSide>('center')
 const draftValues = ref(new Map<string, string>())
-const openAttribute = ref<string>()
 
 const draftTypeLabel = computed(() => typeOptions.value.find(option => option.name === draftType.value)?.label ?? draftType.value)
 const matchingRows = computed(() => rows.value.filter(row => row.type === draftType.value && row.side === draftSide.value))
@@ -107,10 +109,13 @@ function closeWizard(): void {
 }
 function resetDetails(): void {
   draftValues.value.clear()
-  openAttribute.value = undefined
 }
 function back(): void {
-  wizardStep.value = wizardStep.value === 'details' ? 'side' : 'type'
+  if (wizardStep.value === 'type') {
+    closeWizard()
+  } else {
+    wizardStep.value = wizardStep.value === 'details' ? 'side' : 'type'
+  }
 }
 function chooseType(type: string): void {
   if (draftType.value !== type) resetDetails()
@@ -130,18 +135,12 @@ function draftValueOptions(key: string, values: string[]) {
   return options
 }
 function commitDraft(): void {
-  if (!hasDraftValues.value) return
+  if (!hasDraftValues.value || props.saving) return
   const values = Object.fromEntries(draftAttributes.value.flatMap(({ key }) => {
     const value = draftValues.value.get(key)
     return value ? [[key, value]] : []
   }))
-  const row = matchingRows.value.find(row => row.approvedKeys.length === 0)
-  if (row) {
-    row.values = { ...row.values, ...values }
-  } else {
-    rows.value.push({ type: draftType.value, side: draftSide.value, values, approvedKeys: [] })
-  }
-  closeWizard()
+  emit('submit', { type: draftType.value, side: draftSide.value, values, approvedKeys: [] })
 }
 </script>
 <template>
@@ -211,23 +210,14 @@ function commitDraft(): void {
       />
     </div>
 
-    <section v-if="wizardStep" class="wizard" :aria-labelledby="`${wizardId}-heading`">
+    <section v-if="wizardStep" class="wizard" :lang="locale" :aria-labelledby="`${wizardId}-heading`">
       <div class="wizard-header">
         <Button
-          v-if="wizardStep !== 'type'"
           icon="pi pi-arrow-left"
           :label="t('crossSection.wizard.back')"
           text
           severity="secondary"
           @click="back"
-        />
-        <Button
-          class="wizard-close"
-          icon="pi pi-times"
-          :aria-label="t('crossSection.wizard.close')"
-          text
-          severity="secondary"
-          @click="closeWizard"
         />
       </div>
       <div class="wizard-intro">
@@ -261,40 +251,23 @@ function commitDraft(): void {
       </template>
       <template v-else-if="draftAttributes.length > 0">
         <div v-for="(attribute, index) in draftAttributes" :key="attribute.key" class="wizard-detail">
-          <button
-            v-if="draftAttributes.length > 1"
-            type="button"
-            class="wizard-choice detail-toggle"
-            :aria-expanded="openAttribute === attribute.key"
-            :aria-controls="`${wizardId}-detail-${index}`"
-            @click="openAttribute = openAttribute === attribute.key ? undefined : attribute.key"
-          >
-            <span>{{ labels.label(attribute.key) }}</span>
-            <span v-if="draftValues.get(attribute.key) && openAttribute !== attribute.key" class="detail-value">
-              {{ valueLabel(draftType, draftSide, attribute.key, draftValues.get(attribute.key)!) }}
-            </span>
-            <i class="pi pi-chevron-down" aria-hidden="true" />
-          </button>
-          <div :id="`${wizardId}-detail-${index}`" class="detail-field">
-            <template v-if="draftAttributes.length === 1 || openAttribute === attribute.key">
-              <label v-if="draftAttributes.length === 1" :for="`${wizardId}-value-${index}`">{{ labels.label(attribute.key) }}</label>
-              <Select
-                :model-value="draftValues.get(attribute.key)"
-                :input-id="`${wizardId}-value-${index}`"
-                :options="draftValueOptions(attribute.key, attribute.values)"
-                option-label="label"
-                option-value="value"
-                :aria-label="labels.label(attribute.key)"
-                :placeholder="t('crossSection.wizard.chooseValue')"
-                @update:model-value="draftValues.set(attribute.key, $event)"
-              />
-            </template>
-          </div>
+          <label :id="`${wizardId}-label-${index}`" :for="`${wizardId}-value-${index}`">{{ labels.label(attribute.key) }}</label>
+          <Select
+            :model-value="draftValues.get(attribute.key)"
+            :input-id="`${wizardId}-value-${index}`"
+            :options="draftValueOptions(attribute.key, attribute.values)"
+            option-label="label"
+            option-value="value"
+            :aria-labelledby="`${wizardId}-label-${index}`"
+            :disabled="saving"
+            :placeholder="t('crossSection.wizard.chooseValue')"
+            @update:model-value="draftValues.set(attribute.key, $event)"
+          />
         </div>
         <Button
-          class="wizard-add"
-          :label="t('crossSection.add')"
-          severity="contrast"
+          class="wizard-add observation-primary-action"
+          :label="t(saveFailed ? 'crossSection.retry' : 'crossSection.add')"
+          :loading="saving"
           :disabled="!hasDraftValues"
           @click="commitDraft"
         />
@@ -376,10 +349,6 @@ function commitDraft(): void {
   min-inline-size: 44px;
 }
 
-.wizard-close {
-  margin-inline-start: auto;
-}
-
 .wizard-intro {
   margin-block-end: 1rem;
 }
@@ -438,8 +407,7 @@ function commitDraft(): void {
   cursor: pointer;
 }
 
-.wizard-choice:hover,
-.wizard-choice[aria-expanded='true'] {
+.wizard-choice:hover {
   background: var(--p-content-hover-background);
 }
 
@@ -460,43 +428,33 @@ function commitDraft(): void {
   text-align: center;
 }
 
+.wizard-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wizard-detail label {
+  font-weight: 600;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
 .wizard-detail + .wizard-detail {
   margin-block-start: 0.5rem;
 }
 
-.detail-toggle {
+.wizard .wizard-detail .p-select {
   inline-size: 100%;
-}
-
-.detail-toggle[aria-expanded='true'] i {
-  rotate: 180deg;
-}
-
-.detail-value {
-  margin-inline-start: auto;
-  color: var(--p-text-muted-color);
-  font-weight: 400;
-  text-align: end;
-}
-
-.detail-field label {
-  display: block;
-  margin-block-end: 0.375rem;
-  font-weight: 600;
-}
-
-.detail-toggle + .detail-field:not(:empty) {
-  margin-block-start: 0.5rem;
-}
-
-.wizard .detail-field .p-select {
-  inline-size: 100%;
+  min-inline-size: 0;
   min-block-size: 44px;
   font-size: 1rem;
 }
 
-.detail-field :deep(.p-select-label) {
+.wizard-detail :deep(.p-select-label) {
   white-space: normal;
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 

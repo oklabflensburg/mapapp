@@ -73,6 +73,7 @@ interface PendingNode {
 // the name and observation drafts until the batch is submitted.
 const pendingNodes = ref<PendingNode[]>([])
 const savedBatchNodes = ref<UserNode[]>([])
+const savedBatchObservations = new Map<string, number>()
 // The panel opens only once the drawn batch is accepted: toggling add mode
 // alone keeps the map clear for picking the section.
 const creation = computed(() => createMode.value
@@ -280,7 +281,9 @@ async function savePendingNodes(input: NodeCreationInput): Promise<void> {
 
     let firstSavedGroup: NodeGroup | null = null
     for (const { tag, translations } of observationTags) {
+      const id = savedBatchObservations.get(tag.key)
       const group = await nodeGroups.save({
+        ...(id === undefined ? {} : { id }),
         members: memberReferences,
         tags: [tag],
         ...(input.translationLocale ? { translationLocale: input.translationLocale } : {}),
@@ -291,6 +294,7 @@ async function savePendingNodes(input: NodeCreationInput): Promise<void> {
         createFailed.value = true
         return
       }
+      savedBatchObservations.set(tag.key, group.id)
       firstSavedGroup ??= group
     }
 
@@ -298,7 +302,7 @@ async function savePendingNodes(input: NodeCreationInput): Promise<void> {
     // nodes stay connected as a street part, and the relation editor that
     // opens afterwards collects the observations (a drafted name stays the
     // relation's metadata).
-    if (observationTags.length === 0) {
+    if (observationTags.length === 0 && savedBatchObservations.size === 0) {
       const group = await nodeGroups.save({
         members: memberReferences,
         ...(name !== '' ? { name } : {}),
@@ -333,6 +337,7 @@ async function savePendingNodes(input: NodeCreationInput): Promise<void> {
 function finishBatch(): void {
   pendingNodes.value = []
   savedBatchNodes.value = []
+  savedBatchObservations.clear()
   placedParents.value = {}
   createFailed.value = false
   batchAccepted.value = false
@@ -636,19 +641,14 @@ onBeforeUnmount(() => {
        observation panel opens then) or cancelled. -->
   <div v-if="creation && !batchAccepted" class="draw-controls">
     <Button
-      class="draw-cancel"
-      icon="pi pi-times"
-      severity="danger"
-      :aria-label="t('map.create.abort')"
-      :title="t('map.create.abort')"
+      :label="t('nodeEditor.cancel')"
+      severity="secondary"
+      outlined
       @click="abortCreation"
     />
     <Button
-      class="draw-accept"
-      icon="pi pi-check"
-      severity="success"
-      :aria-label="t('map.create.confirm')"
-      :title="t('map.create.confirm')"
+      class="observation-primary-action"
+      :label="t('map.create.confirm')"
       @click="batchAccepted = true"
     />
   </div>
@@ -769,37 +769,24 @@ onBeforeUnmount(() => {
    observation panel will appear after accepting: large tap targets with
    clear distance from the viewport edge. */
 .draw-controls {
+  --p-button-outlined-secondary-color: var(--p-text-color);
+
   position: absolute;
   z-index: 1000;
   bottom: calc(2rem + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 1rem;
+  gap: 0.5rem;
+  padding: 0.375rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+  background: var(--p-content-background);
+  box-shadow: var(--p-overlay-popover-shadow);
 }
 
 .draw-controls .p-button {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 50%;
-  box-shadow: 0 2px 8px #0003;
-}
-
-.draw-controls .p-button .p-button-icon {
-  font-size: 1.5rem;
-}
-
-/* Solid red/green discs: the two actions read as destructive vs. confirming
-   from across the screen. */
-.draw-controls .draw-cancel {
-  background: var(--p-red-500, #ef4444);
-  border-color: var(--p-red-500, #ef4444);
-  color: #fff;
-}
-
-.draw-controls .draw-accept {
-  background: var(--p-green-500, #22c55e);
-  border-color: var(--p-green-500, #22c55e);
-  color: #fff;
+  min-block-size: 44px;
+  min-inline-size: 6rem;
 }
 </style>

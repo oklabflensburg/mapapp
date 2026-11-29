@@ -3,7 +3,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useEditingCatalogStore } from '../stores/editingCatalog'
 import type { NodeCreationState, NodeCreationInput } from '../map/nodeCreation'
 import type { AspectRow, ObservationWizardStep } from '../lib/crossSection'
-import { isAspectRowEditable } from '../lib/crossSection'
+import { crossSectionTags, isAspectRowEditable } from '../lib/crossSection'
 import { buildTranslationProposals, splitNodeDraft, splitNodeObservationRelations, splitRelationRangeDraft, type TagRow } from '../lib/tagDrafts'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
@@ -52,11 +52,17 @@ const observationRows = ref<TagRow[]>([])
 // placed nodes form, and while editing it mirrors the relation's aspect tags.
 const aspectRows = ref<AspectRow[]>([])
 const wizardStep = ref<ObservationWizardStep>(null)
+const wizardSaving = ref(false)
+const wizardSaveFailed = ref(false)
+const wizardBusy = computed(() => wizardSaving.value || !!props.creation?.saving)
 const composer = useTemplateRef<InstanceType<typeof CrossSectionComposer>>('composer')
 const showFooter = computed(() => !wizardStep.value
   || (props.creation && wizardStep.value === 'type' && !composer.value?.hasDraftValues))
 watch([() => props.visible, () => props.node, () => props.relation?.id, () => !!props.creation], () => {
   wizardStep.value = null
+})
+watch(wizardStep, step => {
+  if (!step) wizardSaveFailed.value = false
 })
 // The pending observation relations loaded into the draft: any of them not
 // saved on the next save was removed, so its relation gets deleted.
@@ -235,7 +241,7 @@ function loadNodeDraft(node: NodeEditTarget): void {
 }
 
 function close(): void {
-  if (props.creation?.saving) return
+  if (wizardBusy.value) return
   emit('update:visible', false)
 }
 
@@ -254,6 +260,55 @@ async function saveObservationRow(row: TagRow, members: GroupMemberReference[]):
 // every other value becomes a new observation relation on the same range.
 function aspectKey(row: AspectRow, aspect: string): string {
   return `${row.type}.${row.side}.${aspect}`
+}
+
+function saveCreation(crossSection: AspectRow[]): void {
+  emit('create', {
+    tags: observationRows.value.map(({ key, value }) => ({ key: key.trim(), value })),
+    translationLocale: settings.locale,
+    translations: observationRows.value.flatMap(row => buildTranslationProposals(row, settings.locale)),
+    name: '',
+    crossSection,
+  })
+}
+
+async function saveWizardObservation(draft: AspectRow): Promise<void> {
+  if (wizardBusy.value) return
+  if (props.creation) {
+    saveCreation([draft])
+    return
+  }
+  const relation = props.relation
+  if (!relation || !isRelation.value) return
+
+  // Save only the values entered in the wizard. Other edits in the overview
+  // still belong to its Save action.
+  const members = anchorMembers.value
+  wizardSaving.value = true
+  wizardSaveFailed.value = false
+  try {
+    for (const tag of crossSectionTags([draft])) {
+      const index = aspectRows.value.findIndex(row => row.relationId !== undefined && row.originAspect !== undefined
+        && row.approvedKeys.length === 0 && aspectKey(row, row.originAspect) === tag.key)
+      const id = aspectRows.value[index]?.relationId
+      const saved = await nodeGroups.save(id === undefined ? { members, tags: [tag] } : { id, tags: [tag] })
+      if (!props.visible || props.relation?.id !== relation.id) return
+      if (!saved) {
+        wizardSaveFailed.value = true
+        return
+      }
+
+      // Remember completed writes immediately so a retry updates their IDs.
+      const updated = splitRelationRangeDraft([saved])
+      rows.value.push(...updated.rows)
+      aspectRows.value.splice(index === -1 ? aspectRows.value.length : index, index === -1 ? 0 : 1, ...updated.aspectRows)
+      pendingRelationIds.value = pendingRelationIds.value.filter(pendingId => pendingId !== saved.id)
+      if (saved.observations.length) pendingRelationIds.value.push(saved.id)
+    }
+    wizardStep.value = null
+  } finally {
+    wizardSaving.value = false
+  }
 }
 
 async function saveObservationDrafts(): Promise<void> {
@@ -345,13 +400,7 @@ async function save(): Promise<void> {
   // Creating collects the observations for the placed range; OsmMap saves
   // every observation as its own relation.
   if (props.creation) {
-    emit('create', {
-      tags: observationRows.value.map(({ key, value }) => ({ key: key.trim(), value })),
-      translationLocale: settings.locale,
-      translations: observationRows.value.flatMap(row => buildTranslationProposals(row, settings.locale)),
-      name: '',
-      crossSection: aspectRows.value,
-    })
+    saveCreation(aspectRows.value)
     return
   }
   // Pending node metadata (e.g. names) remains node data and saves on the
@@ -385,8 +434,9 @@ async function save(): Promise<void> {
     :visible="visible"
     position="bottom"
     class="map-editor"
-    :show-close-icon="!creation?.saving && !wizardStep"
-    :close-on-escape="!creation?.saving"
+    :show-close-icon="!wizardBusy"
+    :close-button-props="{ 'aria-label': t('nodeEditor.closePanel'), severity: 'secondary', text: true, rounded: true }"
+    :close-on-escape="!wizardBusy"
     :modal="false"
     :dismissable="false"
     @update:visible="emit('update:visible', $event)"
@@ -396,7 +446,8 @@ async function save(): Promise<void> {
     </template>
     <DrawerResizeHandle />
     <p v-if="creation?.failed" class="save-error" role="alert">{{ t('map.create.failed') }}</p>
-    <fieldset :disabled="creation?.saving" class="editor-fields">
+    <p v-if="wizardSaveFailed" class="save-error" role="alert">{{ t('nodeEditor.saveFailed') }}</p>
+    <fieldset :disabled="wizardBusy" class="editor-fields">
       <!-- The relation editor shares the panel style: members on a compact
            list, then the parent's tag tables and the relation's approved
            tag, then the composer draft. Unnamed members are not
@@ -476,6 +527,9 @@ async function save(): Promise<void> {
           v-model:step="wizardStep"
           :auto-open-wizard="!!creation"
           :readonly="!creation && !auth.canEdit"
+          :saving="wizardBusy"
+          :save-failed="wizardSaveFailed || creation?.failed"
+          @submit="saveWizardObservation"
         />
       </section>
 
@@ -497,10 +551,10 @@ async function save(): Promise<void> {
       <Button :label="t(creation ? 'map.create.abort' : 'nodeEditor.cancel')" :disabled="creation?.saving" text severity="secondary" @click="close" />
       <Button
         v-if="auth.canEdit"
+        class="observation-primary-action"
         :label="t(creation?.failed ? 'map.create.retry' : 'nodeEditor.save')"
         :loading="creation ? creation.saving : isRelation ? nodeGroups.saving : userNodes.saving || nodeGroups.saving"
         :disabled="creation?.count === 0"
-        icon="pi pi-check"
         @click="save"
       />
     </template>

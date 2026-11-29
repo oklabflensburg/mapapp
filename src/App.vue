@@ -62,6 +62,18 @@
   padding: 0.3125rem 0.625rem;
 }
 
+.observation-primary-action {
+  --p-button-primary-background: var(--p-primary-700);
+  --p-button-primary-border-color: var(--p-primary-700);
+  --p-button-primary-color: var(--p-surface-0);
+  --p-button-primary-hover-background: var(--p-primary-800);
+  --p-button-primary-hover-border-color: var(--p-primary-800);
+  --p-button-primary-hover-color: var(--p-surface-0);
+  --p-button-primary-active-background: var(--p-primary-900);
+  --p-button-primary-active-border-color: var(--p-primary-900);
+  --p-button-primary-active-color: var(--p-surface-0);
+}
+
 .map-editor .p-drawer-footer .save-error {
   flex-basis: 100%;
   margin: 0;

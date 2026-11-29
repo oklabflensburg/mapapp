@@ -172,7 +172,7 @@ try {
   await page.getByRole('combobox', { name: 'Width', exact: true }).click()
   await page.getByRole('option', { name: '> 2 m', exact: true }).click()
   await drawer.getByRole('button', { name: 'Add observation', exact: true }).click()
-  await save.click()
+  await expect(drawer.locator('.wizard')).toHaveCount(0)
   await expect(drawer.getByRole('button', { name: 'Abort', exact: true })).toHaveCount(0)
   await expect(drawer).toBeVisible()
   assert.equal(groupRequests.length, 1, 'saving two placed nodes creates one relation')
