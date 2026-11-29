@@ -57,13 +57,18 @@ export function crossSectionRows(tags: TagEntry[], observations: TagEntry[], rel
   return [...rows.values()].sort(compareRows)
 }
 
+/** Formats the tag key for one aspect of an element side. */
+export function aspectTagKey(row: Pick<AspectRow, 'type' | 'side'>, aspect: string): string {
+  return `${row.type}.${row.side}.${aspect}`
+}
+
 // Turns the drafted rows into one aspect tag per value: every entry becomes
 // its own observation relation on save (see specs/map-editing/observation-
 // relations/spec.md R4).
 export function crossSectionTags(rows: AspectRow[]): TagEntry[] {
   return rows.flatMap(row => Object.entries(row.values)
     .filter(([, value]) => typeof value === 'string' && value.length > 0)
-    .map(([aspect, value]) => ({ key: `${row.type}.${row.side}.${aspect}`, value })))
+    .map(([aspect, value]) => ({ key: aspectTagKey(row, aspect), value })))
 }
 
 // Whether the composer still shows content for the row: an editable (not

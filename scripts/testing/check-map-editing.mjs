@@ -5,8 +5,10 @@ import { chromium, expect } from '@playwright/test'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 const requests = []
+const deletions = []
 let failCatalog = true
 let failSave = false
+let failingValue
 const translations = {
   en: {
     labels: {sidewalk: 'Sidewalk', cycleway: 'Cycle lane', parking: 'Parking', roadway: 'Roadway', width: 'Width', surface: 'Surface', lanes: 'Lanes'},
@@ -50,7 +52,9 @@ await page.route('**/api/**', async route => {
     if (route.request().method() === 'POST') {
       const input = route.request().postDataJSON()
       requests.push(input)
-      if (failSave) return route.fulfill({status: 422, json: {error: 'invalid'}})
+      if (failSave || (failingValue && input.tags?.[0]?.value === failingValue)) {
+        return route.fulfill({status: 422, json: {error: 'invalid'}})
+      }
       // The relations model contract: at most one tag per save.
       assert.ok(input.tags === undefined || input.tags.length <= 1)
       const existing = 'id' in input && input.id ? relations.find(relation => relation.id === input.id) : undefined
@@ -65,6 +69,12 @@ await page.route('**/api/**', async route => {
       return route.fulfill({ json: relation })
     }
     return route.fulfill({ json: relations })
+  }
+  if (path.startsWith('/api/node-groups/') && route.request().method() === 'DELETE') {
+    const id = Number(path.split('/').at(-1))
+    deletions.push(id)
+    relations = relations.filter(relation => relation.id !== id)
+    return route.fulfill({ status: 204 })
   }
   if (path === '/api/route-preference-tags') return route.fulfill({ json: {tags: ['aspect.1'], labels: {'aspect.1': 'Wide sidewalk'}} })
   return route.fulfill({json: {}})
@@ -239,6 +249,45 @@ try {
   await expect.poll(() => requests.length, {timeout: 5000}).toBe(1)
   assert.deepEqual(requests.at(-1).tags, [{key: 'sidewalk.center.width', value: '>2'}])
   assert.equal(requests.at(-1).id, 10)
+
+  // A partially saved overview keeps the IDs of completed writes. A rejected edit never deletes its row.
+  relations = [{ ...relations[0], tags: [], observations: [] }]
+  requests.length = 0
+  await page.reload()
+  await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
+  await page.mouse.click(640, 319)
+  const overviewSave = drawer.getByRole('button', {name: 'Save', exact: true})
+  const tagRows = drawer.locator('.tag-row')
+  for (const [index, key, value] of [[0, 'first', 'kept'], [1, 'second', 'retry']]) {
+    await drawer.getByRole('button', {name: 'Add tag', exact: true}).click()
+    await tagRows.nth(index).getByRole('textbox', {name: 'Key', exact: true}).fill(key)
+    await tagRows.nth(index).getByRole('textbox', {name: 'Value', exact: true}).fill(value)
+  }
+  failingValue = 'retry'
+  await overviewSave.click()
+  await expect(drawer.locator('.save-error')).toBeVisible()
+  const firstId = relations.find(relation => relation.tags[0]?.value === 'kept').id
+  assert.equal(requests.length, 2)
+  failingValue = undefined
+  await overviewSave.click()
+  await expect.poll(() => relations.some(relation => relation.tags[0]?.value === 'retry')).toBe(true)
+  await expect(drawer.locator('.save-error')).toHaveCount(0)
+  await expect(overviewSave).toBeEnabled()
+  assert.equal(requests[2].id, firstId)
+  assert.equal(relations.filter(relation => relation.tags[0]?.value === 'kept').length, 1)
+
+  const secondId = relations.find(relation => relation.tags[0]?.value === 'retry').id
+  failingValue = 'retry'
+  await overviewSave.click()
+  await expect(drawer.locator('.save-error')).toBeVisible()
+  assert.equal(requests.at(-1).id, secondId)
+  assert.deepEqual(deletions, [])
+  failingValue = undefined
+  await tagRows.first().getByRole('button', {name: 'Remove tag', exact: true}).click()
+  await overviewSave.click()
+  await expect.poll(() => deletions).toEqual([secondId])
+  await expect(tagRows).toHaveCount(1)
+
   // Approval freezes the observation relation: the approved aspect shows in
   // the tag table, its composer row is locked and cannot be edited.
   relations = [{ id: 10, name: 'Test street part', members: members.map(member => ({ ...member })), parents: [], area: null, tags: [{key: 'sidewalk.center.width', value: '>2'}], observations: [], approved: true }]
@@ -249,6 +298,10 @@ try {
   const approvedDrawer = page.locator('.p-drawer').filter({hasText: 'Test street part'})
   await expect(approvedDrawer).toBeVisible()
   await expect(page.getByRole('combobox', {name: 'Width', exact: true})).toHaveCount(0)
+  const saveApproved = approvedDrawer.getByRole('button', {name: 'Save', exact: true})
+  await saveApproved.click()
+  await expect(saveApproved).toBeEnabled()
+  assert.deepEqual(requests, [])
   await page.goto(new URL('/profile', page.url()).href)
   await expect(page.getByText('Wide sidewalk', {exact: true})).toBeVisible()
   await page.evaluate(() => localStorage.setItem('accessapp.settings.locale', 'de'))
@@ -285,5 +338,5 @@ try {
   await narrowWidth.click()
   await expect(addGermanObservation).toBeEnabled()
   assert.ok(await germanWizard.evaluate(element => element.scrollWidth <= element.clientWidth), 'wizard fits the narrow viewport')
-  console.log('PASS: empty aspect catalog recovery, controlled way choices as anchored relation, error/retry, observation wizard, one observation = one relation, per-observation editing and approval lock, profile label, German controls and catalog labels')
+  console.log('PASS: catalog recovery, controlled way choices, observation wizard, per-observation editing and deletion, partial-save retry, approval lock, profile label, German controls and catalog labels')
 } finally { await browser.close() }

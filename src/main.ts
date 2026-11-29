@@ -40,6 +40,10 @@ settings
 app.use(PrimeVue, {
   theme: {
     preset: Aura,
+    // The app is designed for light mode only. PrimeVue's default
+    // "system" selector follows prefers-color-scheme, so a browser in
+    // dark mode (independent of the OS setting) would turn the UI dark.
+    darkModeSelector: false,
   },
 })
 

@@ -97,6 +97,8 @@ body,
 #app {
   height: 100%;
   margin: 0;
+  /* Keep native UA rendering (form controls, scrollbars) light too. */
+  color-scheme: light;
 }
 
 body {
