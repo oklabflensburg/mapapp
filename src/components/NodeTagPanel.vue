@@ -8,7 +8,6 @@ import { buildTranslationProposals, splitNodeDraft, splitNodeObservationRelation
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
-import InputText from 'primevue/inputtext'
 import { useOsmDataStore } from '../stores/osmData'
 import DrawerResizeHandle from './DrawerResizeHandle.vue'
 import CrossSectionComposer from './CrossSectionComposer.vue'
@@ -47,7 +46,6 @@ const osmData = useOsmDataStore()
 const isRelation = computed(() => !props.creation && !!props.relation && !props.node)
 watch(() => props.visible, visible => { if (visible) void catalog.load() }, { immediate: true })
 
-const pendingName = ref('')
 const rows = ref<TagRow[]>([])
 const observationRows = ref<TagRow[]>([])
 // Cross-section draft; while creating it belongs to the relations the
@@ -111,7 +109,7 @@ const parentLabel = computed(() => {
 })
 const nodeLabel = computed(() => {
   if (props.creation) {
-    return pendingName.value
+    return ''
   }
   if (isRelation.value) {
     return props.relation?.name?.trim() ?? ''
@@ -166,7 +164,6 @@ watch(
   ([visible, node, relation, creating]) => {
     saveAttempted.value = false
     if (visible && creating) {
-      pendingName.value = ''
       rows.value = []
       observationRows.value = []
       aspectRows.value = []
@@ -345,7 +342,7 @@ async function save(): Promise<void> {
       tags: observationRows.value.map(({ key, value }) => ({ key: key.trim(), value })),
       translationLocale: settings.locale,
       translations: observationRows.value.flatMap(row => buildTranslationProposals(row, settings.locale)),
-      name: pendingName.value,
+      name: '',
       crossSection: aspectRows.value,
     })
     return
@@ -391,23 +388,15 @@ async function save(): Promise<void> {
       <div class="panel-title" :title="headerLabel">{{ headerLabel }}</div>
     </template>
     <DrawerResizeHandle />
-    <div v-if="creation" role="form" :aria-label="t('map.create.pendingDialog')" class="creation-details">
-      <InputText
-        id="pending-node-name"
-        v-model="pendingName"
-        :disabled="creation.saving"
-        :aria-label="t('map.create.name')"
-        :placeholder="t('map.create.namePlaceholder')"
-      />
-      <p v-if="creation.failed" class="save-error" role="alert">{{ t('map.create.failed') }}</p>
-    </div>
+    <p v-if="creation?.failed" class="save-error" role="alert">{{ t('map.create.failed') }}</p>
     <fieldset :disabled="creation?.saving" class="editor-fields">
-      <!-- Two or more placed nodes form observation relations, so their edit
-           options are available here instantly: every drafted observation
-           saves as its own relation, no second editing view is needed. -->
-      <section v-if="creation && isRelationDraft" class="cross-section-section" :aria-label="t('crossSection.title')">
+      <!-- Every placed range edits through the observation wizard, which
+           opens by itself: from the first node on, observations are drafted
+           here and each drafted observation saves as its own relation, no
+           second editing view is needed. -->
+      <section v-if="creation" class="cross-section-section" :aria-label="t('crossSection.title')">
         <h4 class="section-title">{{ t('crossSection.title') }}</h4>
-        <CrossSectionComposer v-model="aspectRows" />
+        <CrossSectionComposer v-model="aspectRows" auto-open-wizard />
       </section>
 
       <!-- The relation editor shares the panel style: members on a compact
@@ -484,6 +473,7 @@ async function save(): Promise<void> {
       </section>
 
       <ObservationEditor
+        v-if="!creation"
         v-model="observationRows"
         v-model:save-attempted="saveAttempted"
         :node="node"
@@ -514,16 +504,6 @@ async function save(): Promise<void> {
   padding: 0;
   margin: 0;
   min-width: 0;
-}
-
-.creation-details {
-  display: grid;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
-}
-
-.creation-details p {
-  margin: 0;
 }
 
 .section-title {

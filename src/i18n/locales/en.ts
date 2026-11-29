@@ -40,9 +40,7 @@ export default {
   map: {
     create: {
       add: 'Add node',
-      pendingDialog: 'Placed nodes',
-      name: 'Name',
-      namePlaceholder: 'Name',
+      sectionHint: 'Mark a section of a street to add an observation.',
       save: 'Save',
       abort: 'Abort',
       failed: 'Could not save the nodes.',

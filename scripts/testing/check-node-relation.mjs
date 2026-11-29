@@ -72,9 +72,20 @@ await page.route('**/api/node-groups', async route => {
   return route.fulfill({ status: 201, json: group })
 })
 
+// The creation panel drafts observations through the auto-opened wizard,
+// so the relation needs the catalog's aspect types.
+const catalog = {
+  wayVocabularies: {},
+  aspectTypes: [
+    { name: 'sidewalk', attributes: [{ key: 'width', kind: 'range', values: ['<1', '>2'], labels: { '<1': '< 1 m', '>2': '> 2 m' } }] },
+  ],
+}
+await page.route('**/api/i18n/tag-keys/*', route => route.fulfill({ json: { labels: { sidewalk: 'Sidewalk', width: 'Width' }, values: {} } }))
+await page.route('**/api/editing-catalog', route => route.fulfill({ json: catalog }))
+
 const add = page.getByRole('button', { name: 'Add node', exact: true })
-const dialog = page.getByRole('form', { name: 'Placed nodes', exact: true })
-const save = page.locator('.p-drawer').getByRole('button', { name: 'Save', exact: true })
+const drawer = page.locator('.p-drawer')
+const save = drawer.getByRole('button', { name: 'Save', exact: true })
 
 async function ready() {
   await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
@@ -151,11 +162,16 @@ try {
   }).toBe(true)
 
   // Saving the placed nodes creates the relation, which renders as the solid
-  // line through its members.
-  await dialog.getByLabel('Name', { exact: true }).fill('Hochallee north part')
+  // line through its members. The relation needs an observation, drafted
+  // through the auto-opened wizard.
+  await drawer.getByRole('button', { name: 'Sidewalk', exact: true }).click()
+  await drawer.getByRole('button', { name: 'Center', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Width', exact: true }).click()
+  await page.getByRole('option', { name: '> 2 m', exact: true }).click()
+  await drawer.getByRole('button', { name: 'Add observation', exact: true }).click()
   await save.click()
-  await expect(dialog).toBeHidden()
-  await expect(page.locator('.p-drawer')).toBeVisible()
+  await expect(drawer.getByRole('button', { name: 'Abort', exact: true })).toHaveCount(0)
+  await expect(drawer).toBeVisible()
   assert.equal(groupRequests.length, 1, 'saving two placed nodes creates one relation')
   assert.deepEqual(
     groupRequests[0].members.map(member => member.id),
@@ -169,7 +185,7 @@ try {
   await closeEditor()
   const mid = memberPoint(0.5)
   await page.mouse.click(mid.x, mid.y)
-  const relationDrawer = page.locator('.p-drawer').filter({ hasText: 'Hochallee north part' })
+  const relationDrawer = drawer
   await expect(relationDrawer).toBeVisible()
   // Members without names (only generated ids) are not listed at all.
   await expect(relationDrawer.getByRole('region', { name: 'Nodes', exact: true }).locator('.member-item')).toHaveCount(0)

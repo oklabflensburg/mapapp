@@ -1,10 +1,13 @@
 // Deterministic browser check; requires npm run dev. API, session, and OSM
 // fixtures are intercepted so this check never writes to the development
-// database. Verifies: edit mode places nodes one by one, the dialog shows
-// the placed count, the name input and distinct per-node parents,
-// Save commits — a single node becomes a named node, several become a node
-// relation — Abort and Escape discard unsaved nodes, feature clicks keep the
-// child-of-feature behavior, and failed saves retry without duplicating.
+// database. Verifies: add mode keeps the panel closed until the first node
+// is placed, the observation wizard opens by itself (no name field, no free
+// tag inputs, no add button in creation), drafts survive further placements,
+// Save commits — a single node becomes a plain node, several become an
+// observation relation (a range without observations still becomes its
+// connecting relation) — Abort and Escape discard unsaved nodes, feature
+// clicks keep the child-of-feature behavior, and failed saves retry without
+// duplicating.
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 
@@ -18,6 +21,16 @@ const fixture = {
     { type: 'Feature', id: 'w-street-a', properties: { name: 'Street Alpha', highway: 'residential' }, geometry: { type: 'LineString', coordinates: [[9.42, 54.797], [9.45, 54.797]] } },
     { type: 'Feature', id: 'w-street-b', properties: { name: 'Street Beta', highway: 'residential' }, geometry: { type: 'LineString', coordinates: [[9.42, 54.793], [9.45, 54.793]] } },
     { type: 'Feature', id: 'w-fixture', properties: { name: 'Fixture building', building: 'yes' }, geometry: { type: 'Polygon', coordinates: [[[9.446, 54.790], [9.449, 54.790], [9.449, 54.792], [9.446, 54.792], [9.446, 54.790]]] } },
+  ],
+}
+
+// The creation panel drafts observations exclusively through the wizard,
+// so the check drives the catalog's aspect types.
+const catalog = {
+  wayVocabularies: {},
+  aspectTypes: [
+    { name: 'sidewalk', attributes: [{ key: 'width', kind: 'range', values: ['<1', '>2'], labels: { '<1': '< 1 m', '>2': '> 2 m' } }] },
+    { name: 'surface', attributes: [{ key: 'material', kind: 'choice', values: ['asphalt', 'gravel'] }] },
   ],
 }
 
@@ -35,6 +48,7 @@ function pixel(lat, lng) {
 const labels = { name: 'Name' }
 const values = {}
 await page.route('**/api/i18n/tag-keys/*', route => route.fulfill({ json: { labels, values } }))
+await page.route('**/api/editing-catalog', route => route.fulfill({ json: catalog }))
 const nodes = []
 const nodeRequests = []
 const groups = []
@@ -121,9 +135,9 @@ await page.route('**/api/node-groups', async route => {
 })
 
 const add = page.getByRole('button', { name: 'Add node', exact: true })
-const dialog = page.getByRole('form', { name: 'Placed nodes', exact: true })
-const save = page.locator('.p-drawer').getByRole('button', { name: 'Save', exact: true })
-const abort = page.locator('.p-drawer').getByRole('button', { name: 'Abort', exact: true })
+const drawer = page.locator('.p-drawer')
+const save = drawer.getByRole('button', { name: 'Save', exact: true })
+const abort = drawer.getByRole('button', { name: 'Abort', exact: true })
 
 async function ready() {
   await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
@@ -131,64 +145,84 @@ async function ready() {
 }
 
 async function closeEditor() {
-  await page.locator('.p-drawer').getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(page.locator('.p-drawer')).toBeHidden()
+  await drawer.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(drawer).toBeHidden()
+}
+
+// Drafts one observation through the auto-opened wizard: element type,
+// position across the way, then one attribute value.
+async function draftObservation(type, side, attribute, value) {
+  await drawer.getByRole('button', { name: type, exact: true }).click()
+  await drawer.getByRole('button', { name: side, exact: true }).click()
+  await page.getByRole('combobox', { name: attribute, exact: true }).click()
+  await page.getByRole('option', { name: value, exact: true }).click()
+  await drawer.getByRole('button', { name: 'Add observation', exact: true }).click()
 }
 
 try {
   await page.goto(process.env.APP_URL ?? 'http://localhost:5173')
   await ready()
 
-  // Edit mode places nodes; nothing is sent yet.
+  // Add mode keeps the panel closed; the first placed node opens it with the
+  // wizard already running.
   await add.click()
   await expect(add).toHaveAttribute('aria-pressed', 'true')
-  await expect(dialog).toBeVisible()
-  await expect(save).toBeDisabled()
-  const bounds = await page.locator('.p-drawer').boundingBox()
-  assert.ok(bounds.y >= 400 && bounds.height >= 350 && bounds.y + bounds.height <= 801, 'editor leaves the upper map clear')
+  await expect(drawer).toBeHidden()
   await page.mouse.click(400, 280)
-  await expect(dialog).toBeVisible()
-  // Placing the first node enables Save (no placed-count line anymore).
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toBeVisible()
   await expect(save).toBeEnabled()
-  // Without parents or a typed name the headline stays at its fallback.
+  const bounds = await drawer.boundingBox()
+  assert.ok(bounds.y >= 400 && bounds.height >= 350 && bounds.y + bounds.height <= 801, 'editor leaves the upper map clear')
+  // Creation mode drafts through the wizard only: no name field, no free
+  // tag inputs, no add button.
+  await expect(drawer.getByLabel('Name', { exact: true })).toHaveCount(0)
+  await expect(drawer.getByRole('button', { name: 'Add tag', exact: true })).toHaveCount(0)
+  await drawer.getByRole('region', { name: 'Cross-section', exact: true }).getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(drawer.getByRole('button', { name: 'Add observation', exact: true })).toHaveCount(0)
+  // Without parents the headline stays at its fallback.
   await expect(page.locator('.p-drawer-header')).toContainText('Add node')
   await page.mouse.click(430, 300)
-  await expect(page.locator('.p-drawer-header')).toContainText('Add node')
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toHaveCount(0)
   assert.equal(nodeRequests.length, 0, 'placed nodes are not saved yet')
 
   // Escape discards the placed nodes and leaves edit mode.
   await page.keyboard.press('Escape')
   await expect(add).toHaveAttribute('aria-pressed', 'false')
-  await expect(dialog).toBeHidden()
+  await expect(drawer).toBeHidden()
   assert.equal(nodeRequests.length, 0, 'escape saves nothing')
 
-  // Saving several nodes creates a named relation from them.
+  // A drafted observation survives further placements; saving the range
+  // creates exactly one observation relation from it.
   await add.click()
   await page.mouse.click(400, 280)
+  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toBeVisible()
+  await draftObservation('sidewalk', 'Left', 'width', '> 2 m')
+  await expect(drawer.locator('.observation').first()).toContainText('sidewalk')
   await page.mouse.click(430, 300)
-  await dialog.getByLabel('Name', { exact: true }).fill('Hochallee north part')
+  await expect(drawer.locator('.observation').first()).toContainText('sidewalk')
   await save.click()
-  await expect(dialog).toBeHidden()
-  await expect(page.locator('.p-drawer')).toBeVisible()
-  assert.equal(nodes.length, 2, 'both placed nodes are saved')
+  await expect(abort).toHaveCount(0)
+  await expect(drawer).toBeVisible()
+  const rangeNodes = nodes.length
+  assert.equal(rangeNodes, 2, 'both placed nodes are saved')
   assert.deepEqual(nodeRequests.map(request => request.parent), [undefined, undefined])
   assert.equal(groupRequests.length, 1)
-  assert.equal(groupRequests[0].name, 'Hochallee north part')
-  // Names are relation metadata, never a relation tag (see
-  // specs/map-editing/observation-relations/spec.md R1).
-  assert.equal(tagListValue(groupRequests[0].tags, 'name'), undefined)
+  // No name is drafted in creation mode, so the relation stays unnamed
+  // metadata and the observation is its only tag.
+  assert.equal(groupRequests[0].name, undefined)
+  assert.deepEqual(groupRequests[0].tags, [{ key: 'sidewalk.left.width', value: '>2' }])
   assert.deepEqual(groupRequests[0].members.map(member => member.id), nodes.map(node => node.id))
-  await expect(page.locator('.p-drawer')).toContainText('Hochallee north part')
-  // Each drafted observation requires both raw fields before a save can
-  // be sent; the removed draft sends nothing. Incomplete drafts surface as
-  // a save-attempt alert, not by disabling the button.
+  // The relation editor still edits free tag observations per relation:
+  // every drafted observation requires both raw fields before a save can
+  // be sent; the removed draft sends nothing.
   await page.getByRole('button', { name: 'Add tag', exact: true }).click()
-  const relationTagSave = page.locator('.p-drawer').getByRole('button', { name: 'Save', exact: true })
-  await relationTagSave.click()
+  await save.click()
   await expect(page.getByRole('alert')).toContainText('Key and value required.')
   await page.getByPlaceholder('Key', { exact: true }).fill('surface')
   await page.getByPlaceholder('Value', { exact: true }).fill('   ')
-  await relationTagSave.click()
+  await save.click()
   await expect(page.getByRole('alert')).toContainText('Key and value required.')
   assert.equal(groupRequests.length, 1, 'incomplete observations send no relation')
   await page.getByPlaceholder('Value', { exact: true }).fill('rough')
@@ -198,33 +232,32 @@ try {
   // Abort discards the placed nodes; the mode ends without saving.
   await add.click()
   await page.mouse.click(400, 320)
+  await expect(drawer).toBeVisible()
   await abort.click()
   await expect(add).toHaveAttribute('aria-pressed', 'false')
-  await expect(dialog).toBeHidden()
+  await expect(drawer).toBeHidden()
   assert.equal(nodes.length, 2, 'abort saves nothing')
 
-  // A single placed node becomes a plain node; the name is its name tag.
+  // A single placed node without observations becomes a plain node; the
+  // node editor opens for it directly.
   await add.click()
   const singlePoint = { x: 450, y: 340 }
   await page.mouse.click(singlePoint.x, singlePoint.y)
-  await dialog.getByLabel('Name', { exact: true }).fill('Solo test node')
+  const singleGroups = groupRequests.length
   await save.click()
-  await expect(dialog).toBeHidden()
-  await expect(page.locator('.p-drawer')).toBeVisible()
+  await expect(abort).toHaveCount(0)
+  await expect(drawer).toBeVisible()
   const single = nodeRequests.at(-1)
-  assert.deepEqual(single.tags, [{ key: 'name', value: 'Solo test node' }])
+  assert.deepEqual(single.tags, [], 'no name tag is drafted anymore')
   assert.equal(single.parent, undefined)
-  assert.equal(groupRequests.length, 1, 'a single node creates no relation')
+  assert.equal(groupRequests.length, singleGroups, 'a bare single node creates no relation')
   const projected = pixel(single.latitude, single.longitude)
   assert.ok(Math.abs(projected.x - singlePoint.x) < 1 && Math.abs(projected.y - singlePoint.y) < 1, 'marker clicks retain actual click coordinates')
-  await expect(page.getByPlaceholder('Value', { exact: true })).toHaveValue('Solo test node')
-  await expect(page.getByLabel('Key translation', { exact: true })).toHaveValue('Name')
   await page.getByRole('button', { name: 'Add tag', exact: true }).click()
   const observation = page.locator('.tag-row').last()
-  const tagSave = page.locator('.p-drawer').getByRole('button', { name: 'Save', exact: true })
   const beforeIncomplete = nodeRequests.length
   // Incomplete drafts surface on a save attempt, not by disabling the button.
-  await tagSave.click()
+  await save.click()
   await expect(page.getByRole('alert')).toContainText('Key and value required.')
   await observation.getByLabel('Key translation', { exact: true }).pressSequentially('Surface')
   await expect(observation.getByRole('textbox', { name: 'Key', exact: true })).toHaveValue('surface')
@@ -242,14 +275,15 @@ try {
   // Emptying a raw field allows the translation to generate it again.
   await observation.getByRole('textbox', { name: 'Key', exact: true }).fill('')
   await observation.getByRole('textbox', { name: 'Value', exact: true }).fill('')
-  await tagSave.click()
+  await save.click()
   await expect(page.getByRole('alert')).toContainText('Key and value required.')
   await observation.getByLabel('Key translation', { exact: true }).fill('Surface')
   await observation.getByLabel('Value translation', { exact: true }).fill('Rough surface')
-  await tagSave.click()
-  // The pending name stays node metadata; the observation became its own
-  // point observation relation anchored on the node.
-  await expect.poll(() => groupRequests.length).toBe(2, {timeout: 5000})
+  const beforeObservationSave = groupRequests.length
+  await save.click()
+  // The observation became its own point observation relation anchored on
+  // the node.
+  await expect.poll(() => groupRequests.length).toBe(beforeObservationSave + 1, {timeout: 5000})
   const observationSave = groupRequests.at(-1)
   assert.deepEqual(observationSave.tags, [{ key: 'surface', value: 'rough_surface' }])
   assert.deepEqual(observationSave.members.map(member => member.id), [nodes.at(-1).id])
@@ -258,16 +292,16 @@ try {
     key: 'surface', value: 'rough_surface', keyTranslation: 'Surface', valueTranslation: 'Rough surface',
     previousKeyTranslation: '', previousValueTranslation: '',
   }])
-  await expect(tagSave).not.toHaveClass(/p-button-loading/)
+  await expect(save).not.toHaveClass(/p-button-loading/)
   await expect(observation.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue('rough_surface')
   await observation.getByRole('textbox', { name: 'Key', exact: true }).fill('test_surface')
   await observation.getByRole('textbox', { name: 'Value', exact: true }).fill('rough')
   await observation.getByRole('textbox', { name: 'Value', exact: true }).fill('   ')
-  await tagSave.click()
+  await save.click()
   await expect(page.getByRole('alert')).toContainText('Key and value required.')
   await observation.getByRole('textbox', { name: 'Value', exact: true }).fill('rough')
   await page.getByRole('button', { name: 'Add tag', exact: true }).click()
-  await tagSave.click()
+  await save.click()
   await expect(page.getByRole('alert')).toContainText('Key and value required.')
   await page.locator('.tag-row').last().getByRole('button', { name: 'Remove tag', exact: true }).click()
   const layout = await observation.evaluate(row => {
@@ -280,12 +314,27 @@ try {
   await page.screenshot({ path: '/tmp/map-observation-translations.png' })
   const observationRelationId = groups.at(-1).id
   const beforeUpdateSave = groupRequests.length
-  await tagSave.click()
+  await save.click()
   // Editing the observation saves its own relation exactly once.
   await expect.poll(() => groupRequests.length).toBe(beforeUpdateSave + 1)
   const observationUpdate = groupRequests.at(-1)
   assert.equal(observationUpdate.id, observationRelationId)
   assert.deepEqual(observationUpdate.tags, [{ key: 'test_surface', value: 'rough' }])
+  await closeEditor()
+
+  // A point observation drafted in creation mode anchors on the single
+  // placed node as a one-member relation.
+  await add.click()
+  await page.mouse.click(455, 345)
+  await draftObservation('surface', 'Center', 'material', 'asphalt')
+  const pointGroupCount = groupRequests.length
+  await save.click()
+  await expect(abort).toHaveCount(0)
+  await expect(drawer).toBeVisible()
+  assert.equal(groupRequests.length, pointGroupCount + 1, 'the point observation is its own relation')
+  const pointObservation = groupRequests.at(-1)
+  assert.deepEqual(pointObservation.tags, [{ key: 'surface.center.material', value: 'asphalt' }])
+  assert.deepEqual(pointObservation.members.map(member => member.id), [nodes.at(-1).id])
   await closeEditor()
 
   // Clicking a feature places a child of that feature; its parent name
@@ -294,14 +343,15 @@ try {
   await page.mouse.click(644, 400)
   await expect(page.locator('.p-drawer-header')).toContainText('Fixture point')
   await save.click()
-  await expect(dialog).toBeHidden()
-  await expect(page.locator('.p-drawer')).toBeVisible()
+  await expect(abort).toHaveCount(0)
+  await expect(drawer).toBeVisible()
   assert.equal(nodeRequests.at(-1).parent.providerNodeId, 'n-fixture')
   await closeEditor()
 
   // A failed save keeps the placed nodes; retry re-sends without duplicating.
   failNext = true
   const batchStartGroupCount = groupRequests.length
+  const batchStartNodeCount = nodes.length
   await add.click()
   await page.mouse.click(400, 300)
   await page.mouse.click(430, 320)
@@ -312,14 +362,15 @@ try {
   const failedCount = nodeRequests.length
   await expect(add).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
-  await expect(dialog).toBeHidden()
-  // No observations and no name were drafted, so the batch stays bare
-  // nodes without a relation and the editor closes.
-  await expect(page.locator('.p-drawer')).toBeHidden()
+  // No observations were drafted, so the batch still becomes its relation:
+  // the nodes stay connected and the relation editor opens for them.
+  await expect(abort).toHaveCount(0)
+  await expect(drawer).toBeVisible()
   await expect.poll(() => nodeRequests.length, { message: 'retry re-sends the failed node and saves the remaining one' }).toBe(failedCount + 2)
   assert.deepEqual(nodeRequests[failedCount], failed, 'retry sends the same node')
-  assert.equal(nodes.length, 6, 'retry does not duplicate the committed creation')
-  assert.equal(groupRequests.length, batchStartGroupCount, 'a batch without observations creates no relations')
+  assert.equal(nodes.length, batchStartNodeCount + 2, 'retry does not duplicate the committed creation')
+  assert.equal(groupRequests.length, batchStartGroupCount + 1, 'a batch without observations still creates its relation')
+  assert.deepEqual(groupRequests.at(-1).members.map(member => member.id), nodes.slice(batchStartNodeCount).map(node => node.id))
   nodes.length = 0
   groups.length = 0
   await page.reload()
@@ -333,11 +384,13 @@ try {
   await page.mouse.click(644, 400)
   const customBatchStart = nodeRequests.length
   await save.click()
-  await expect(dialog).toBeHidden()
-  // A bare batch (no name, no observations) creates nothing to edit.
-  await expect(page.locator('.p-drawer')).toBeHidden()
+  await expect(abort).toHaveCount(0)
+  await expect(drawer).toBeVisible()
+  // A batch without observations still connects its nodes as a relation.
   const customBatch = nodeRequests.slice(customBatchStart)
   assert.deepEqual(customBatch.map(node => node.parent), [undefined, undefined, { providerNodeId: 'n-fixture', latitude: center.lat, longitude: center.lng }])
+  assert.deepEqual(groupRequests.at(-1).members.map(member => member.id), nodes.slice(-customBatch.length).map(node => node.id))
+  await closeEditor()
 
   nodes.length = 0
   groups.length = 0
@@ -352,16 +405,18 @@ try {
   await page.mouse.click(430, 300)
   const osmBatchStart = nodeRequests.length
   await save.click()
-  await expect(dialog).toBeHidden()
-  await expect(page.locator('.p-drawer')).toBeHidden()
+  await expect(abort).toHaveCount(0)
+  await expect(drawer).toBeVisible()
   const osmBatch = nodeRequests.slice(osmBatchStart)
   assert.equal(osmBatch.length, 3)
   assert.equal(osmBatch[0].parent.providerNodeId, 'n-fixture')
   assert.equal(osmBatch[1].parent, undefined)
   assert.equal(osmBatch[2].parent, undefined)
+  assert.deepEqual(groupRequests.at(-1).members.map(member => member.id), nodes.slice(-osmBatch.length).map(node => node.id))
+  await closeEditor()
   await page.screenshot({ path: '/tmp/map-edit-mode.png' })
   // A relation spans two streets. Each point retains the street it hit;
-  // repeated parents are displayed once, including after retry and reload.
+  // repeated parents are displayed once.
   await add.click()
   const streetPoints = [[54.797, 9.43], [54.797, 9.44], [54.793, 9.43], [54.793, 9.44]]
   for (const [lat, lng] of streetPoints) {
@@ -369,23 +424,18 @@ try {
     await page.mouse.click(point.x, point.y)
   }
   await expect(save).toBeEnabled()
-  // The headline breadcrumb shows the parent names, then the typed name.
+  // The headline breadcrumb shows the parent names.
   await expect(page.locator('.p-drawer-header')).toContainText('Street Alpha, Street Beta')
-  await dialog.getByLabel('Name', { exact: true }).fill('Cross-street area')
-  await expect(page.locator('.p-drawer-header')).toContainText('Street Alpha, Street Beta > Cross-street area')
+  await draftObservation('surface', 'Center', 'material', 'gravel')
   const crossStreetStart = nodeRequests.length
-  failNext = true
   await save.click()
-  await expect(page.getByRole('alert')).toContainText('Could not save')
-  await expect(page.locator('.p-drawer-header')).toContainText('Street Alpha, Street Beta > Cross-street area')
-  await page.getByRole('button', { name: 'Retry', exact: true }).click()
-  await expect(dialog).toBeHidden()
+  await expect(abort).toHaveCount(0)
   const crossStreetRequests = nodeRequests.slice(crossStreetStart)
-  assert.deepEqual(crossStreetRequests[1], crossStreetRequests[0], 'retry retains the original parent')
-  assert.deepEqual(crossStreetRequests.slice(1).map(node => node.parent.providerNodeId), ['w-street-a', 'w-street-a', 'w-street-b', 'w-street-b'])
+  assert.deepEqual(crossStreetRequests.map(node => node.parent.providerNodeId), ['w-street-a', 'w-street-a', 'w-street-b', 'w-street-b'])
   // The relation's parents sit in the headline breadcrumb, not a section.
   await expect(page.locator('.p-drawer-header')).toContainText('Street Alpha, Street Beta')
   const crossStreetGroup = groups.at(-1)
+  assert.deepEqual(crossStreetGroup.tags, [{ key: 'surface.center.material', value: 'gravel' }])
   await closeEditor()
   await page.reload()
   await ready()
@@ -408,10 +458,10 @@ try {
     const point = pixel(lat, lng)
     await page.mouse.click(point.x, point.y)
   }
-  await dialog.getByLabel('Name', { exact: true }).fill('Alpha direction part')
+  await draftObservation('sidewalk', 'Left', 'width', '< 1 m')
   const reversedStart = nodeRequests.length
   await save.click()
-  await expect(dialog).toBeHidden()
+  await expect(abort).toHaveCount(0)
   const reversedBatch = nodeRequests.slice(reversedStart)
   assert.deepEqual(reversedBatch.map(node => node.parent.providerNodeId), ['w-street-a', 'w-street-a'])
   const savedById = new Map(nodes.map(node => [node.providerNodeId, node.id]))
@@ -425,39 +475,32 @@ try {
   await page.reload()
   await ready()
 
-  // Creation and editing share observations and preserve drafts as points
-  // are placed. Check the bounded sheet and reachable actions on mobile.
+  // Creation and editing preserve wizard drafts as points are placed.
+  // Check the bounded sheet and reachable actions on mobile.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   await ready()
   await add.click()
-  await dialog.getByLabel('Name', { exact: true }).fill('Mobile node')
-  await page.getByRole('button', { name: 'Add tag', exact: true }).click()
-  const draft = page.locator('.tag-row').last()
-  await draft.getByLabel('Key translation', { exact: true }).fill('Surface')
-  await draft.getByLabel('Value translation', { exact: true }).fill('Smooth')
-  await expect(save).toBeDisabled()
+  await expect(drawer).toBeHidden()
   await page.mouse.click(150, 250)
-  await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Mobile node')
-  await expect(draft.getByLabel('Value translation', { exact: true })).toHaveValue('Smooth')
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toBeVisible()
+  await draftObservation('surface', 'Center', 'material', 'asphalt')
+  await page.mouse.click(180, 270)
+  await expect(drawer.locator('.observation').first()).toContainText('surface')
   await expect(save).toBeEnabled()
-  const mobileBounds = await page.locator('.p-drawer').boundingBox()
+  const mobileBounds = await drawer.boundingBox()
   const saveBounds = await save.boundingBox()
   assert.ok(mobileBounds.y >= 422 && mobileBounds.height >= 370 && mobileBounds.width <= 390, 'mobile editor preserves upper map and fits viewport')
   assert.ok(saveBounds.y >= mobileBounds.y && saveBounds.y + saveBounds.height <= 844, 'save remains reachable while content scrolls')
-  await draft.scrollIntoViewIfNeeded()
+  await drawer.scrollIntoViewIfNeeded()
   await page.screenshot({ path: '/tmp/map-bottom-editor-mobile.png' })
   await save.click()
-  await expect(dialog).toBeHidden()
-  // The saved node's own name replaces the "Edit node" fallback headline.
-  await expect(page.locator('.p-drawer-header')).toContainText('Mobile node')
-  // The name stays on the node; the observation is its own relation.
-  assert.deepEqual(nodeRequests.at(-1).tags, [{ key: 'name', value: 'Mobile node' }])
-  assert.deepEqual(groupRequests.at(-1).tags, [{ key: 'surface', value: 'smooth' }])
-  assert.deepEqual(groupRequests.at(-1).members.map(member => member.id), [nodes.at(-1).id])
-  assert.equal(groupRequests.at(-1).translations[0].valueTranslation, 'Smooth')
+  await expect(abort).toHaveCount(0)
+  assert.deepEqual(groupRequests.at(-1).tags, [{ key: 'surface.center.material', value: 'asphalt' }])
+  assert.deepEqual(groupRequests.at(-1).members.map(member => member.id), nodes.slice(-2).map(node => node.id))
   await closeEditor()
-  console.log('PASS: edit mode placement, pending dialog, relation save, single node save, observation translations and layout, abort, escape, per-node OSM/custom parents, cross-street relations, parent labels after reload, retry, mobile layout and creation drafts')
+  console.log('PASS: add mode keeps the panel closed until the first node, auto-opened observation wizard without name or free tag fields, range and point observation relations, drafts preserved across placements, abort, escape, per-node OSM/custom parents, cross-street relations, parent labels after reload, way direction, retry, mobile layout')
 } finally {
   await browser.close()
 }

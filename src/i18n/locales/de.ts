@@ -40,9 +40,7 @@ export default {
   map: {
     create: {
       add: 'Knoten hinzufügen',
-      pendingDialog: 'Platzierte Knoten',
-      name: 'Name',
-      namePlaceholder: 'Name',
+      sectionHint: 'Markiere einen Abschnitt auf einer Straße, um eine Beobachtung hinzuzufügen.',
       save: 'Speichern',
       abort: 'Abbrechen',
       failed: 'Die Knoten konnten nicht gespeichert werden.',

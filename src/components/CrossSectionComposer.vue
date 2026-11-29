@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
@@ -10,7 +10,12 @@ import { isAspectRowEditable } from '../lib/crossSection'
 import { SIDES } from '../lib/crossSection'
 import { useTagKeyLabelsStore } from '../stores/tagKeyLabels'
 const rows = defineModel<AspectRow[]>({ required: true })
-const props = defineProps<{ readonly?: boolean }>()
+const props = defineProps<{
+  readonly?: boolean
+  // Creation mode opens the wizard by itself: it is the panel's only way
+  // to draft observations, so no add button is rendered there.
+  autoOpenWizard?: boolean
+}>()
 const catalog = useEditingCatalogStore()
 const labels = useTagKeyLabelsStore()
 const { t } = useI18n()
@@ -77,6 +82,19 @@ function openWizard(): void {
   wizardStep.value = 1
   resetDraft()
 }
+// The auto-open fires once when the catalog is ready (also after a reload);
+// deliberately closing the wizard keeps it closed for this creation.
+const wizardAutoOpened = ref(false)
+watch(
+  () => props.autoOpenWizard === true && !unavailable.value && types.value.length > 0,
+  ready => {
+    if (ready && !wizardAutoOpened.value) {
+      wizardAutoOpened.value = true
+      openWizard()
+    }
+  },
+  { immediate: true },
+)
 function closeWizard(): void {
   wizardStep.value = 0
 }
@@ -255,7 +273,7 @@ function commitDraft(): void {
     </div>
 
     <Button
-      v-if="!readonly && wizardStep === 0"
+      v-if="!readonly && !autoOpenWizard && wizardStep === 0"
       :label="t('crossSection.add')"
       icon="pi pi-plus"
       :disabled="!types.length || unavailable"

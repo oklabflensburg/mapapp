@@ -70,12 +70,15 @@ interface PendingNode {
 // the name and observation drafts until the batch is submitted.
 const pendingNodes = ref<PendingNode[]>([])
 const savedBatchNodes = ref<UserNode[]>([])
-const creation = computed(() => createMode.value ? {
-  count: pendingNodes.value.length + savedBatchNodes.value.length,
-  parentNames: [...new Set(Object.values(placedParents.value))],
-  saving: creating.value,
-  failed: createFailed.value,
-} : null)
+// The panel opens only once the first node is placed: toggling add mode
+// alone keeps the map clear for picking the section.
+const creation = computed(() => createMode.value
+  && pendingNodes.value.length + savedBatchNodes.value.length > 0 ? {
+    count: pendingNodes.value.length + savedBatchNodes.value.length,
+    parentNames: [...new Set(Object.values(placedParents.value))],
+    saving: creating.value,
+    failed: createFailed.value,
+  } : null)
 // Keep parent labels through partial saves and retries.
 const placedParents = ref<Record<string, string>>({})
 
@@ -287,10 +290,15 @@ async function savePendingNodes(input: NodeCreationInput): Promise<void> {
       firstSavedGroup ??= group
     }
 
-    // A named range without observations: the name is the relation's
-    // metadata, carried by a naming-only relation.
-    if (observationTags.length === 0 && name !== '') {
-      const group = await nodeGroups.save({ members: memberReferences, name })
+    // A range without observations still becomes its relation: the placed
+    // nodes stay connected as a street part, and the relation editor that
+    // opens afterwards collects the observations (a drafted name stays the
+    // relation's metadata).
+    if (observationTags.length === 0) {
+      const group = await nodeGroups.save({
+        members: memberReferences,
+        ...(name !== '' ? { name } : {}),
+      })
       if (!group) {
         createFailed.value = true
         return
@@ -647,6 +655,12 @@ onBeforeUnmount(() => {
         @click="toggleCreateMode"
       />
     </div>
+    <div role="status">
+      <p v-if="createMode" class="map-help">
+        <span class="pi pi-info-circle" aria-hidden="true" />
+        {{ t('map.create.sectionHint') }}
+      </p>
+    </div>
     <p v-if="routing.loading" role="status">{{ t('map.routing.calculating') }}</p>
     <p v-if="routing.noRoute" role="alert">{{ t('map.routing.noRoute') }}</p>
     <p v-if="routing.failed" role="alert">{{ t('map.routing.failed') }}</p>
@@ -677,11 +691,17 @@ onBeforeUnmount(() => {
   top: calc(5.5rem + env(safe-area-inset-top));
   left: 0.75rem;
   max-width: min(20rem, calc(100vw - 1.5rem));
+  pointer-events: none;
 }
 
 .control-buttons {
   display: flex;
   gap: 0.5rem;
+}
+
+.control-buttons > *,
+.map-controls > p {
+  pointer-events: auto;
 }
 
 .map-controls p {
@@ -691,6 +711,12 @@ onBeforeUnmount(() => {
   border-radius: var(--p-content-border-radius);
   box-shadow: 0 2px 6px #0002;
   font-size: 0.875rem;
+}
+
+.map-help {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .create-toggle.active,
