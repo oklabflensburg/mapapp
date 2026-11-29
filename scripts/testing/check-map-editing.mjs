@@ -19,7 +19,13 @@ const translations = {
 }
 const catalog = {
   wayVocabularies: { footway: [{ key: 'surface', values: ['asphalt', 'gravel'] }] },
-  aspectTypes: [{ name: 'sidewalk', attributes: [{ key: 'width', kind: 'range', values: ['<1', '>2'], labels: {'<1': '< 1 m', '>2': '> 2 m'} }] }],
+  aspectTypes: [
+    { name: 'sidewalk', attributes: [{ key: 'width', kind: 'range', values: ['<1', '>2'], labels: {'<1': '< 1 m', '>2': '> 2 m'} }] },
+    { name: 'cycleway', attributes: [
+      { key: 'surface', kind: 'enum', values: ['asphalt', 'concrete'] },
+      { key: 'width', kind: 'range', values: ['<1', '>2'] },
+    ] },
+  ],
 }
 const members = [
   { id: 1, provider: 'OSM', providerNodeId: 'n1', name: null, tags: [], latitude: 54.795, longitude: 9.427 },
@@ -100,33 +106,83 @@ try {
   await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
   await page.mouse.click(640, 319)
   const partDrawer = page.locator('.p-drawer').filter({hasText: 'Test street part'})
+  const composer = partDrawer.locator('.cross-section-composer')
+  const wizard = composer.locator('.wizard')
+  const openWizard = composer.getByRole('button', {name: 'Add observation', exact: true})
+  const addObservation = wizard.getByRole('button', {name: 'Add observation', exact: true})
+  const save = partDrawer.getByRole('button', {name: 'Save', exact: true})
+  const typeHeading = wizard.getByRole('heading', {name: 'What do you want to observe?', exact: true})
+  const sideHeading = wizard.getByRole('heading', {name: 'Which side of the street?', exact: true})
+  const chooseCenter = wizard.getByRole('button', {name: 'Center', exact: true})
+  const back = wizard.getByRole('button', {name: 'Back', exact: true})
+  const width = wizard.getByRole('combobox', {name: 'Width', exact: true})
+  const narrowWidth = page.getByRole('listbox').getByRole('option', {name: '< 1 m', exact: true})
   await expect(partDrawer).toBeVisible()
-  await expect(partDrawer.locator('.cross-section-composer').getByRole('button', {name: 'Add observation', exact: true})).toBeDisabled()
+  await expect(openWizard).toHaveCount(0)
   await expect(partDrawer.getByRole('status')).toHaveText('No observation types have been configured yet.')
   catalog.aspectTypes = availableTypes
   await partDrawer.getByRole('button', {name: 'Reload catalog', exact: true}).click()
-  await expect(partDrawer.locator('.cross-section-composer').getByRole('button', {name: 'Add observation', exact: true})).toBeEnabled()
-  // A new observation is collected through the wizard: the element type,
-  // its position across the way, then one select per catalog attribute.
-  await partDrawer.locator('.cross-section-composer').getByRole('button', {name: 'Add observation', exact: true}).click()
-  await expect(partDrawer.getByText('What do you want to observe?', {exact: true})).toBeVisible()
-  await partDrawer.getByRole('button', {name: 'Sidewalk', exact: true}).click()
-  await expect(partDrawer.getByText('At which position?', {exact: true})).toBeVisible()
-  await partDrawer.getByRole('button', {name: 'Center', exact: true}).click()
-  await page.getByRole('combobox', {name: 'Width', exact: true}).click()
-  await page.getByRole('option', {name: '< 1 m', exact: true}).last().click()
-  // Adding the drafted attributes leaves one row per element side.
-  await partDrawer.locator('.cross-section-composer').getByRole('button', {name: 'Add observation', exact: true}).click()
+  await openWizard.click()
+  await expect(typeHeading).toBeFocused()
+  await expect(partDrawer.locator('.p-drawer-header button')).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(wizard.getByRole('button', {name: 'Cycle lane', exact: true})).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(sideHeading).toBeFocused()
+  await expect(save).toBeHidden()
+  await chooseCenter.click()
+  // An element with several attributes reveals one value control at a time.
+  await expect(wizard.getByRole('combobox')).toHaveCount(0)
+  await wizard.getByRole('button', {name: 'Surface', exact: true}).click()
+  await expect(wizard.getByRole('combobox', {name: 'Surface', exact: true})).toBeVisible()
+  await expect(width).toHaveCount(0)
+  await wizard.getByRole('button', {name: 'Width', exact: true}).click()
+  await expect(width).toBeVisible()
+  await expect(wizard.getByRole('combobox', {name: 'Surface', exact: true})).toHaveCount(0)
+  await wizard.getByRole('button', {name: 'Close', exact: true}).click()
+  await expect(wizard).toHaveCount(0)
+  await expect(openWizard).toBeFocused()
+
+  await openWizard.click()
+  await expect(typeHeading).toBeFocused()
+  await wizard.getByRole('button', {name: 'Sidewalk', exact: true}).click()
+  await expect(sideHeading).toBeFocused()
+  await chooseCenter.click()
+  await expect(wizard.getByRole('heading')).toBeFocused()
+  await expect(save).toBeHidden()
+  await width.click()
+  await narrowWidth.click()
+  await back.click()
+  await expect(sideHeading).toBeFocused()
+  await chooseCenter.click()
+  await expect(width).toContainText('< 1 m')
+  await width.click()
+  await page.getByRole('listbox').getByRole('option', {name: 'Clear value', exact: true}).click()
+  await expect(width).toContainText('Choose a value')
+  await expect(addObservation).toBeDisabled()
+  await width.click()
+  await narrowWidth.click()
+  await back.click()
+  await wizard.getByRole('button', {name: 'Left', exact: true}).click()
+  await expect(width).not.toContainText('< 1 m')
+  await back.click()
+  await chooseCenter.click()
+  await width.click()
+  await narrowWidth.click()
+  await addObservation.click()
+  await expect(wizard).toHaveCount(0)
+  await expect(openWizard).toBeEnabled()
   await expect(partDrawer.getByRole('combobox', {name: 'Side', exact: true}).first()).toContainText('Center')
   failSave = true
-  await partDrawer.getByRole('button', {name: 'Save', exact: true}).click()
+  await save.click()
   await expect(partDrawer.locator('.save-error')).toBeVisible()
   failSave = false
-  await partDrawer.getByRole('button', {name: 'Save', exact: true}).click()
+  await save.click()
   // The failed pass and its retry each save the single drafted relation; with
   // the way observation's failed pass and retry, four requests so far.
   await expect.poll(() => requests.length, {timeout: 5000}).toBe(4)
-  await expect(partDrawer.getByRole('button', {name: 'Save', exact: true})).not.toBeDisabled()
+  await expect(save).toBeEnabled()
   // One observation = one relation: the drafted value saves as its own relation.
   assert.deepEqual(requests.at(-1).tags, [{key: 'sidewalk.center.width', value: '<1'}])
   // Regression (parallel observations): a parallel observation relation from
@@ -194,20 +250,31 @@ try {
   await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
   await page.mouse.click(640, 319)
   const germanComposer = page.locator('.cross-section-composer')
+  const germanWizard = germanComposer.locator('.wizard')
+  const addGermanObservation = germanWizard.getByRole('button', {name: 'Beobachtung hinzufügen', exact: true})
   // The approved observation reads in the tag table; the wizard collects a
   // new observation in German, including the approved-attribute lock.
   await germanComposer.getByRole('button', {name: 'Beobachtung hinzufügen', exact: true}).click()
-  await expect(germanComposer.getByText('Was möchtest du beobachten?', {exact: true})).toBeVisible()
-  await germanComposer.getByRole('button', {name: 'Gehweg', exact: true}).click()
-  await expect(germanComposer.getByText('An welcher Position?', {exact: true})).toBeVisible()
-  await germanComposer.getByRole('button', {name: 'Mitte', exact: true}).click()
+  await expect(germanWizard.getByRole('heading', {name: 'Was möchtest du beobachten?', exact: true})).toBeFocused()
+  await germanWizard.getByRole('button', {name: 'Gehweg', exact: true}).click()
+  await expect(germanWizard.getByRole('heading', {name: 'Auf welcher Straßenseite?', exact: true})).toBeFocused()
+  await germanWizard.getByRole('button', {name: 'Mitte', exact: true}).click()
   // The center sidewalk's only attribute is already approved, so the wizard
   // has nothing left to offer there; going back picks another position.
-  await expect(germanComposer.getByText('Alle Eigenschaften dieses Elements sind bereits freigegeben.', {exact: true})).toBeVisible()
-  await germanComposer.getByRole('button', {name: 'Zurück', exact: true}).click()
-  await germanComposer.getByRole('button', {name: 'Links', exact: true}).click()
-  await germanComposer.getByRole('combobox', {name: 'Breite', exact: true}).click()
-  await page.getByRole('option', {name: '< 1 m', exact: true}).last().click()
-  await expect(germanComposer.getByRole('button', {name: 'Beobachtung hinzufügen', exact: true})).toBeEnabled()
+  await expect(germanWizard.getByText('Alle Eigenschaften dieses Elements sind bereits freigegeben.', {exact: true})).toBeVisible()
+  await expect(addGermanObservation).toHaveCount(0)
+  await page.setViewportSize({width: 320, height: 640})
+  const germanBack = germanWizard.getByRole('button', {name: 'Zurück', exact: true})
+  const germanClose = germanWizard.getByRole('button', {name: 'Schließen', exact: true})
+  for (const control of [germanBack, germanClose]) {
+    const bounds = await control.boundingBox()
+    assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44, 'wizard navigation provides 44 px touch targets')
+  }
+  await germanBack.click()
+  await germanWizard.getByRole('button', {name: 'Links', exact: true}).click()
+  await germanWizard.getByRole('combobox', {name: 'Breite', exact: true}).click()
+  await narrowWidth.click()
+  await expect(addGermanObservation).toBeEnabled()
+  assert.ok(await germanWizard.evaluate(element => element.scrollWidth <= element.clientWidth), 'wizard fits the narrow viewport')
   console.log('PASS: empty aspect catalog recovery, controlled way choices as anchored relation, error/retry, observation wizard, one observation = one relation, per-observation editing and approval lock, profile label, German controls and catalog labels')
 } finally { await browser.close() }

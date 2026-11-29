@@ -7,7 +7,7 @@ const { t } = useI18n()
 const STORAGE_KEY = 'mapEditorPanelHeightDvh'
 const MIN_DVH = 20
 const MAX_DVH = 90
-const DEFAULT_DVH = 45
+const DEFAULT_DVH = 75
 const KEYBOARD_STEP_DVH = 5
 
 const handle = ref<HTMLElement>()

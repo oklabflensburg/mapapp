@@ -28,6 +28,10 @@ const building = {
 async function setup(nodes, features = []) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   const requests = []
+  // The editor panel defaults to 75% of the screen; this check clicks map
+  // markers while a panel is open, so it pins the smaller persisted panel
+  // height the resize handle also uses.
+  await page.addInitScript(() => localStorage.setItem('mapEditorPanelHeightDvh', '40'))
   await page.route('**/data/flensburg.geojson', route => route.fulfill({ json: { type: 'FeatureCollection', features } }))
   // Editing requires an editor session; node groups stay empty so the check
   // never depends on development database content.
@@ -83,6 +87,7 @@ try {
     // on the child marker, so the placed node uses that child's parent.
     await page.getByRole('button', { name: 'Add node', exact: true }).click()
     await page.mouse.click(640, 400)
+    await page.locator('.draw-controls').getByRole('button', { name: 'Confirm', exact: true }).click()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.poll(() => requests.length).toBe(1)
     assert.deepEqual(requests[0].parent, { id: parent.id })

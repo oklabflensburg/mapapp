@@ -53,6 +53,9 @@ const routing = useRoutingStore()
 const createMode = ref(false)
 const creating = ref(false)
 const createFailed = ref(false)
+// Creation runs in two steps: nodes are drawn first, and the observation
+// panel only opens once the drawn batch is accepted.
+const batchAccepted = ref(false)
 
 // A node placed in edit mode keeps its own parent reference until Save
 // commits the batch.
@@ -70,7 +73,7 @@ interface PendingNode {
 // the name and observation drafts until the batch is submitted.
 const pendingNodes = ref<PendingNode[]>([])
 const savedBatchNodes = ref<UserNode[]>([])
-// The panel opens only once the first node is placed: toggling add mode
+// The panel opens only once the drawn batch is accepted: toggling add mode
 // alone keeps the map clear for picking the section.
 const creation = computed(() => createMode.value
   && pendingNodes.value.length + savedBatchNodes.value.length > 0 ? {
@@ -78,6 +81,7 @@ const creation = computed(() => createMode.value
     parentNames: [...new Set(Object.values(placedParents.value))],
     saving: creating.value,
     failed: createFailed.value,
+    accepted: batchAccepted.value,
   } : null)
 // Keep parent labels through partial saves and retries.
 const placedParents = ref<Record<string, string>>({})
@@ -331,6 +335,7 @@ function finishBatch(): void {
   savedBatchNodes.value = []
   placedParents.value = {}
   createFailed.value = false
+  batchAccepted.value = false
   pendingNodeLayer?.render([])
 }
 
@@ -627,6 +632,26 @@ onBeforeUnmount(() => {
     :title="t('map.locate.button')"
     @click="locateSelf"
   />
+  <!-- While nodes are being drawn, only the batch can be accepted (the
+       observation panel opens then) or cancelled. -->
+  <div v-if="creation && !batchAccepted" class="draw-controls">
+    <Button
+      class="draw-cancel"
+      icon="pi pi-times"
+      severity="danger"
+      :aria-label="t('map.create.abort')"
+      :title="t('map.create.abort')"
+      @click="abortCreation"
+    />
+    <Button
+      class="draw-accept"
+      icon="pi pi-check"
+      severity="success"
+      :aria-label="t('map.create.confirm')"
+      :title="t('map.create.confirm')"
+      @click="batchAccepted = true"
+    />
+  </div>
   <!-- Routing is browsing, not editing: available to every visitor. -->
   <div class="map-controls">
     <div class="control-buttons">
@@ -656,7 +681,9 @@ onBeforeUnmount(() => {
       />
     </div>
     <div role="status">
-      <p v-if="createMode" class="map-help">
+      <!-- The hint only guides the first placement; once a node is placed,
+           the panel takes over. -->
+      <p v-if="createMode && !creation" class="map-help">
         <span class="pi pi-info-circle" aria-hidden="true" />
         {{ t('map.create.sectionHint') }}
       </p>
@@ -736,5 +763,43 @@ onBeforeUnmount(() => {
   bottom: calc(0.75rem + env(safe-area-inset-bottom));
   right: calc(0.75rem + env(safe-area-inset-right));
   box-shadow: 0 2px 6px #0002;
+}
+
+/* The drawing step's actions float at the bottom center, where the
+   observation panel will appear after accepting: large tap targets with
+   clear distance from the viewport edge. */
+.draw-controls {
+  position: absolute;
+  z-index: 1000;
+  bottom: calc(2rem + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1rem;
+}
+
+.draw-controls .p-button {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #0003;
+}
+
+.draw-controls .p-button .p-button-icon {
+  font-size: 1.5rem;
+}
+
+/* Solid red/green discs: the two actions read as destructive vs. confirming
+   from across the screen. */
+.draw-controls .draw-cancel {
+  background: var(--p-red-500, #ef4444);
+  border-color: var(--p-red-500, #ef4444);
+  color: #fff;
+}
+
+.draw-controls .draw-accept {
+  background: var(--p-green-500, #22c55e);
+  border-color: var(--p-green-500, #22c55e);
+  color: #fff;
 }
 </style>

@@ -6,6 +6,7 @@ import type { AspectType } from '../stores/editingCatalog'
 // to the relation's direction of travel, like OSM's :left/:right).
 export const SIDES = ['left', 'center', 'right'] as const
 export type AspectSide = (typeof SIDES)[number]
+export type ObservationWizardStep = 'type' | 'side' | 'details' | null
 
 // One aspect observation of one element side. Under the observation-relations
 // model each aspect value is its own observation (its own relation); a row

@@ -146,11 +146,12 @@ try {
   await ready()
 
   // Edit mode places the relation's members; two placed nodes are connected
-  // by the dashed preview line.
+  // by the dashed preview line, and accepting the drawn batch opens the
+  // observation panel.
   await add.click()
   await expect(add).toHaveAttribute('aria-pressed', 'true')
   await page.mouse.click(a.x, a.y)
-  await expect(save).toBeEnabled()
+  await expect(save).toBeHidden()
   await page.mouse.click(b.x, b.y)
   await expect.poll(() => {
     // Dashed: some point along the line is amber (a solid check could pass
@@ -161,9 +162,11 @@ try {
     })).then(samples => samples.some(Boolean))
   }).toBe(true)
 
-  // Saving the placed nodes creates the relation, which renders as the solid
-  // line through its members. The relation needs an observation, drafted
-  // through the auto-opened wizard.
+  // Accepting the drawn nodes and saving the drafted observation creates
+  // the relation, which renders as the solid line through its members.
+  await page.locator('.draw-controls').getByRole('button', { name: 'Confirm', exact: true }).click()
+  await expect(page.locator('.p-drawer')).toBeVisible()
+  await expect(save).toBeEnabled()
   await drawer.getByRole('button', { name: 'Sidewalk', exact: true }).click()
   await drawer.getByRole('button', { name: 'Center', exact: true }).click()
   await page.getByRole('combobox', { name: 'Width', exact: true }).click()

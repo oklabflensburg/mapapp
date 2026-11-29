@@ -3,13 +3,14 @@
 </template>
 
 <style>
-/* Keep a good part of the map available while editing. The drawer body
-   scrolls independently; its height can be adjusted with the drag handle
-   (DrawerResizeHandle persists the choice as --map-editor-height). */
+/* The observation panel covers most of the screen so the editor has room;
+   the drawer body scrolls independently and its height stays adjustable
+   with the drag handle (DrawerResizeHandle persists the choice as
+   --map-editor-height). */
 .p-drawer.map-editor.p-component {
   width: 100%;
-  height: var(--map-editor-height, 45dvh);
-  max-height: var(--map-editor-height, 45dvh);
+  height: var(--map-editor-height, 75dvh);
+  max-height: var(--map-editor-height, 75dvh);
   border-radius: 1rem 1rem 0 0;
 }
 

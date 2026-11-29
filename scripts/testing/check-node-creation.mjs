@@ -1,11 +1,12 @@
 // Deterministic browser check; requires npm run dev. API, session, and OSM
 // fixtures are intercepted so this check never writes to the development
-// database. Verifies: add mode keeps the panel closed until the first node
-// is placed, the observation wizard opens by itself (no name field, no free
-// tag inputs, no add button in creation), drafts survive further placements,
+// database. Verifies: add mode draws nodes with a bottom accept/cancel bar,
+// the observation panel with the auto-opened wizard appears only after
+// accepting (no name field or free tag inputs in creation),
+// drafts survive further placements,
 // Save commits — a single node becomes a plain node, several become an
 // observation relation (a range without observations still becomes its
-// connecting relation) — Abort and Escape discard unsaved nodes, feature
+// connecting relation) — cancel and Escape discard unsaved nodes, feature
 // clicks keep the child-of-feature behavior, and failed saves retry without
 // duplicating.
 import assert from 'node:assert/strict'
@@ -136,8 +137,17 @@ await page.route('**/api/node-groups', async route => {
 
 const add = page.getByRole('button', { name: 'Add node', exact: true })
 const drawer = page.locator('.p-drawer')
+const composer = drawer.locator('.cross-section-composer')
+const wizard = composer.locator('.wizard')
+const addObservation = composer.getByRole('button', { name: 'Add observation', exact: true })
+const closeWizard = wizard.getByRole('button', { name: 'Close', exact: true })
+const typeHeading = wizard.getByRole('heading', { name: 'What do you want to observe?', exact: true })
 const save = drawer.getByRole('button', { name: 'Save', exact: true })
 const abort = drawer.getByRole('button', { name: 'Abort', exact: true })
+// The drawing step's bottom bar: accept opens the observation panel, cancel
+// discards the drawn batch.
+const accept = page.locator('.draw-controls').getByRole('button', { name: 'Confirm', exact: true })
+const drawCancel = page.locator('.draw-controls').getByRole('button', { name: 'Abort', exact: true })
 
 async function ready() {
   await expect(page.locator('.leaflet-overlay-pane canvas')).toBeVisible()
@@ -152,39 +162,71 @@ async function closeEditor() {
 // Drafts one observation through the auto-opened wizard: element type,
 // position across the way, then one attribute value.
 async function draftObservation(type, side, attribute, value) {
-  await drawer.getByRole('button', { name: type, exact: true }).click()
-  await drawer.getByRole('button', { name: side, exact: true }).click()
-  await page.getByRole('combobox', { name: attribute, exact: true }).click()
+  await wizard.getByRole('button', { name: type, exact: true }).click()
+  await expect(save).toBeHidden()
+  await wizard.getByRole('button', { name: side, exact: true }).click()
+  await expect(save).toBeHidden()
+  await wizard.getByRole('combobox', { name: attribute, exact: true }).click()
   await page.getByRole('option', { name: value, exact: true }).click()
-  await drawer.getByRole('button', { name: 'Add observation', exact: true }).click()
+  await wizard.getByRole('button', { name: 'Add observation', exact: true }).click()
+  await expect(wizard).toHaveCount(0)
+  await expect(save).toBeEnabled()
 }
 
 try {
   await page.goto(process.env.APP_URL ?? 'http://localhost:5173')
   await ready()
 
-  // Add mode keeps the panel closed; the first placed node opens it with the
-  // wizard already running.
+  // While nodes are drawn, the panel stays closed: only the bottom bar's
+  // accept and cancel actions are offered.
   await add.click()
   await expect(add).toHaveAttribute('aria-pressed', 'true')
   await expect(drawer).toBeHidden()
+  const helpHint = page.getByText('Mark a section of a street to add an observation.')
+  await expect(helpHint).toBeVisible()
   await page.mouse.click(400, 280)
+  // The first placed node hides the hint and shows the drawing actions.
+  await expect(helpHint).toBeHidden()
+  await expect(drawer).toBeHidden()
+  await expect(accept).toBeVisible()
+  await expect(drawCancel).toBeVisible()
+  assert.equal(nodeRequests.length, 0, 'drawn nodes are not saved yet')
+
+  // Escape discards the drawn nodes and leaves edit mode.
+  await page.keyboard.press('Escape')
+  await expect(add).toHaveAttribute('aria-pressed', 'false')
+  await expect(drawer).toBeHidden()
+  await expect(accept).toHaveCount(0)
+  assert.equal(nodeRequests.length, 0, 'escape saves nothing')
+
+  // Accepting the drawn batch opens the panel with the wizard already
+  // running.
+  await add.click()
+  await page.mouse.click(400, 280)
+  await accept.click()
   await expect(drawer).toBeVisible()
-  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toBeVisible()
+  await expect(typeHeading).toBeVisible()
   await expect(save).toBeEnabled()
+  // The panel flies out over at least three quarters of the screen; wait
+  // for the slide-in to finish before measuring.
+  await page.waitForTimeout(500)
   const bounds = await drawer.boundingBox()
-  assert.ok(bounds.y >= 400 && bounds.height >= 350 && bounds.y + bounds.height <= 801, 'editor leaves the upper map clear')
-  // Creation mode drafts through the wizard only: no name field, no free
-  // tag inputs, no add button.
+  assert.ok(bounds.height >= 590 && bounds.y >= 150 && bounds.y + bounds.height <= 801, 'panel covers at least 75% of the screen')
+  // Creation mode drafts through the wizard, including after closing it.
   await expect(drawer.getByLabel('Name', { exact: true })).toHaveCount(0)
   await expect(drawer.getByRole('button', { name: 'Add tag', exact: true })).toHaveCount(0)
-  await drawer.getByRole('region', { name: 'Cross-section', exact: true }).getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(drawer.getByRole('button', { name: 'Add observation', exact: true })).toHaveCount(0)
+  await closeWizard.click()
+  await expect(wizard).toHaveCount(0)
+  await addObservation.click()
+  await expect(typeHeading).toBeFocused()
+  await closeWizard.click()
   // Without parents the headline stays at its fallback.
   await expect(page.locator('.p-drawer-header')).toContainText('Add node')
-  await page.mouse.click(430, 300)
+  // Further placements go through the map strip left above the panel.
+  await page.mouse.click(430, 120)
   await expect(drawer).toBeVisible()
-  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toHaveCount(0)
+  await expect(wizard).toHaveCount(0)
+  await expect(addObservation).toBeEnabled()
   assert.equal(nodeRequests.length, 0, 'placed nodes are not saved yet')
 
   // Escape discards the placed nodes and leaves edit mode.
@@ -197,10 +239,13 @@ try {
   // creates exactly one observation relation from it.
   await add.click()
   await page.mouse.click(400, 280)
-  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toBeVisible()
+  await accept.click()
+  await expect(typeHeading).toBeVisible()
   await draftObservation('sidewalk', 'Left', 'width', '> 2 m')
   await expect(drawer.locator('.observation').first()).toContainText('sidewalk')
-  await page.mouse.click(430, 300)
+  // A further placement after accepting extends the range; the draft
+  // survives it. The click goes through the map strip above the panel.
+  await page.mouse.click(430, 120)
   await expect(drawer.locator('.observation').first()).toContainText('sidewalk')
   await save.click()
   await expect(abort).toHaveCount(0)
@@ -229,20 +274,22 @@ try {
   await page.getByRole('button', { name: 'Remove tag', exact: true }).click()
   await closeEditor()
 
-  // Abort discards the placed nodes; the mode ends without saving.
+  // The drawing step's cancel discards the drawn nodes; the mode ends
+  // without saving.
   await add.click()
   await page.mouse.click(400, 320)
-  await expect(drawer).toBeVisible()
-  await abort.click()
+  await expect(accept).toBeVisible()
+  await drawCancel.click()
   await expect(add).toHaveAttribute('aria-pressed', 'false')
   await expect(drawer).toBeHidden()
-  assert.equal(nodes.length, 2, 'abort saves nothing')
+  assert.equal(nodes.length, 2, 'cancel saves nothing')
 
   // A single placed node without observations becomes a plain node; the
   // node editor opens for it directly.
   await add.click()
   const singlePoint = { x: 450, y: 340 }
   await page.mouse.click(singlePoint.x, singlePoint.y)
+  await accept.click()
   const singleGroups = groupRequests.length
   await save.click()
   await expect(abort).toHaveCount(0)
@@ -326,6 +373,7 @@ try {
   // placed node as a one-member relation.
   await add.click()
   await page.mouse.click(455, 345)
+  await accept.click()
   await draftObservation('surface', 'Center', 'material', 'asphalt')
   const pointGroupCount = groupRequests.length
   await save.click()
@@ -341,6 +389,7 @@ try {
   // shows in the headline breadcrumb.
   await add.click()
   await page.mouse.click(644, 400)
+  await accept.click()
   await expect(page.locator('.p-drawer-header')).toContainText('Fixture point')
   await save.click()
   await expect(abort).toHaveCount(0)
@@ -355,6 +404,7 @@ try {
   await add.click()
   await page.mouse.click(400, 300)
   await page.mouse.click(430, 320)
+  await accept.click()
   await expect(save).toBeEnabled()
   await save.click()
   await expect(page.getByRole('alert')).toContainText('Could not save')
@@ -382,6 +432,7 @@ try {
   await page.mouse.click(350, 280)
   await page.mouse.click(380, 300)
   await page.mouse.click(644, 400)
+  await accept.click()
   const customBatchStart = nodeRequests.length
   await save.click()
   await expect(abort).toHaveCount(0)
@@ -403,6 +454,7 @@ try {
   await page.mouse.click(644, 400)
   await page.mouse.click(400, 280)
   await page.mouse.click(430, 300)
+  await accept.click()
   const osmBatchStart = nodeRequests.length
   await save.click()
   await expect(abort).toHaveCount(0)
@@ -423,8 +475,10 @@ try {
     const point = pixel(lat, lng)
     await page.mouse.click(point.x, point.y)
   }
+  await expect(accept).toBeEnabled()
+  // The headline breadcrumb shows the parent names once the panel opens.
+  await accept.click()
   await expect(save).toBeEnabled()
-  // The headline breadcrumb shows the parent names.
   await expect(page.locator('.p-drawer-header')).toContainText('Street Alpha, Street Beta')
   await draftObservation('surface', 'Center', 'material', 'gravel')
   const crossStreetStart = nodeRequests.length
@@ -458,6 +512,7 @@ try {
     const point = pixel(lat, lng)
     await page.mouse.click(point.x, point.y)
   }
+  await accept.click()
   await draftObservation('sidewalk', 'Left', 'width', '< 1 m')
   const reversedStart = nodeRequests.length
   await save.click()
@@ -483,15 +538,20 @@ try {
   await add.click()
   await expect(drawer).toBeHidden()
   await page.mouse.click(150, 250)
+  await expect(drawer).toBeHidden()
+  await expect(accept).toBeVisible()
+  await accept.click()
   await expect(drawer).toBeVisible()
-  await expect(drawer.getByText('What do you want to observe?', { exact: true })).toBeVisible()
+  await expect(typeHeading).toBeVisible()
   await draftObservation('surface', 'Center', 'material', 'asphalt')
-  await page.mouse.click(180, 270)
+  // A further placement through the map strip above the open panel.
+  await page.mouse.click(180, 150)
   await expect(drawer.locator('.observation').first()).toContainText('surface')
   await expect(save).toBeEnabled()
+  await page.waitForTimeout(500)
   const mobileBounds = await drawer.boundingBox()
   const saveBounds = await save.boundingBox()
-  assert.ok(mobileBounds.y >= 422 && mobileBounds.height >= 370 && mobileBounds.width <= 390, 'mobile editor preserves upper map and fits viewport')
+  assert.ok(mobileBounds.y >= 150 && mobileBounds.height >= 620 && mobileBounds.width <= 390, 'mobile panel covers at least 75% of the screen')
   assert.ok(saveBounds.y >= mobileBounds.y && saveBounds.y + saveBounds.height <= 844, 'save remains reachable while content scrolls')
   await drawer.scrollIntoViewIfNeeded()
   await page.screenshot({ path: '/tmp/map-bottom-editor-mobile.png' })
@@ -500,7 +560,7 @@ try {
   assert.deepEqual(groupRequests.at(-1).tags, [{ key: 'surface.center.material', value: 'asphalt' }])
   assert.deepEqual(groupRequests.at(-1).members.map(member => member.id), nodes.slice(-2).map(node => node.id))
   await closeEditor()
-  console.log('PASS: add mode keeps the panel closed until the first node, auto-opened observation wizard without name or free tag fields, range and point observation relations, drafts preserved across placements, abort, escape, per-node OSM/custom parents, cross-street relations, parent labels after reload, way direction, retry, mobile layout')
+  console.log('PASS: drawing step with accept/cancel before the observation panel, auto-opened wizard without name or free tag fields, range and point observation relations, drafts preserved across placements, cancel, escape, per-node OSM/custom parents, cross-street relations, parent labels after reload, way direction, retry, mobile layout')
 } finally {
   await browser.close()
 }

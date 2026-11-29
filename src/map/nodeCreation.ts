@@ -6,6 +6,9 @@ export interface NodeCreationState {
   parentNames: string[]
   saving: boolean
   failed: boolean
+  // False while the nodes are being drawn: the observation panel opens only
+  // after the drawn batch is accepted.
+  accepted: boolean
 }
 
 export type NodeCreationInput = Pick<SaveUserNodeInput, 'tags' | 'translationLocale' | 'translations'> & {

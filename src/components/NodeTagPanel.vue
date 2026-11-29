@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useEditingCatalogStore } from '../stores/editingCatalog'
 import type { NodeCreationState, NodeCreationInput } from '../map/nodeCreation'
-import type { AspectRow } from '../lib/crossSection'
+import type { AspectRow, ObservationWizardStep } from '../lib/crossSection'
 import { isAspectRowEditable } from '../lib/crossSection'
 import { buildTranslationProposals, splitNodeDraft, splitNodeObservationRelations, splitRelationRangeDraft, type TagRow } from '../lib/tagDrafts'
 import { useI18n } from 'vue-i18n'
@@ -51,6 +51,13 @@ const observationRows = ref<TagRow[]>([])
 // Cross-section draft; while creating it belongs to the relations the
 // placed nodes form, and while editing it mirrors the relation's aspect tags.
 const aspectRows = ref<AspectRow[]>([])
+const wizardStep = ref<ObservationWizardStep>(null)
+const composer = useTemplateRef<InstanceType<typeof CrossSectionComposer>>('composer')
+const showFooter = computed(() => !wizardStep.value
+  || (props.creation && wizardStep.value === 'type' && !composer.value?.hasDraftValues))
+watch([() => props.visible, () => props.node, () => props.relation?.id, () => !!props.creation], () => {
+  wizardStep.value = null
+})
 // The pending observation relations loaded into the draft: any of them not
 // saved on the next save was removed, so its relation gets deleted.
 const pendingRelationIds = ref<number[]>([])
@@ -378,7 +385,7 @@ async function save(): Promise<void> {
     :visible="visible"
     position="bottom"
     class="map-editor"
-    :closable="!creation?.saving"
+    :show-close-icon="!creation?.saving && !wizardStep"
     :close-on-escape="!creation?.saving"
     :modal="false"
     :dismissable="false"
@@ -390,20 +397,11 @@ async function save(): Promise<void> {
     <DrawerResizeHandle />
     <p v-if="creation?.failed" class="save-error" role="alert">{{ t('map.create.failed') }}</p>
     <fieldset :disabled="creation?.saving" class="editor-fields">
-      <!-- Every placed range edits through the observation wizard, which
-           opens by itself: from the first node on, observations are drafted
-           here and each drafted observation saves as its own relation, no
-           second editing view is needed. -->
-      <section v-if="creation" class="cross-section-section" :aria-label="t('crossSection.title')">
-        <h4 class="section-title">{{ t('crossSection.title') }}</h4>
-        <CrossSectionComposer v-model="aspectRows" auto-open-wizard />
-      </section>
-
       <!-- The relation editor shares the panel style: members on a compact
            list, then the parent's tag tables and the relation's approved
            tag, then the composer draft. Unnamed members are not
            listed at all. -->
-      <section v-if="isRelation" class="relations-section members-section" :aria-label="t('relationEditor.members')">
+      <section v-if="isRelation && namedMembers.length" v-show="!wizardStep" class="relations-section members-section" :aria-label="t('relationEditor.members')">
         <ul class="member-list">
           <li v-for="member in namedMembers" :key="member.id" class="member-item">
             <span>{{ member.name }}</span>
@@ -415,6 +413,7 @@ async function save(): Promise<void> {
            The parent's name above its tables replaces a section heading. -->
       <section
         v-if="isRelation && relationParentTagGroups.length > 0"
+        v-show="!wizardStep"
         class="relations-section parent-tags-section"
         :aria-label="t('relationEditor.parentTags')"
       >
@@ -447,7 +446,7 @@ async function save(): Promise<void> {
         </div>
       </section>
 
-      <section v-if="osmTagEntries.length > 0" class="osm-tags-section">
+      <section v-if="osmTagEntries.length > 0" v-show="!wizardStep" class="osm-tags-section">
         <!-- Raw OSM tags are secondary, so the section starts collapsed. -->
         <details class="collapsible-tags">
           <summary class="section-title">{{ t('nodeEditor.osmTags') }}</summary>
@@ -455,7 +454,7 @@ async function save(): Promise<void> {
         </details>
       </section>
 
-      <section class="custom-tags-section">
+      <section v-if="!creation" v-show="!wizardStep" class="custom-tags-section">
         <p v-if="!auth.canEdit" class="empty-hint">{{ t('nodeEditor.loginRequired') }}</p>
         <!-- Approved tags are managed by admins, so they are read-only here. -->
         <TagTable v-if="rows.length > 0" :entries="rows" />
@@ -464,16 +463,25 @@ async function save(): Promise<void> {
         </p>
       </section>
 
-      <!-- The composer draft follows the read-only tag sections: like
-           the observations below, it collects the editor's own pending
-           observations; approved aspects already show in the tag tables above. -->
-      <section v-if="isRelation && (auth.canEdit || hasEditableAspects)" class="cross-section-section" :aria-label="t('crossSection.title')">
-        <h4 class="section-title">{{ t('crossSection.title') }}</h4>
-        <CrossSectionComposer v-model="aspectRows" :readonly="!auth.canEdit" />
+      <section
+        v-if="creation || (isRelation && (auth.canEdit || hasEditableAspects))"
+        class="cross-section-section"
+        :aria-label="t('crossSection.title')"
+      >
+        <h4 v-if="!creation && !wizardStep" class="section-title">{{ t('crossSection.title') }}</h4>
+        <CrossSectionComposer
+          :key="creation ? 'creation' : relation?.id"
+          ref="composer"
+          v-model="aspectRows"
+          v-model:step="wizardStep"
+          :auto-open-wizard="!!creation"
+          :readonly="!creation && !auth.canEdit"
+        />
       </section>
 
       <ObservationEditor
         v-if="!creation"
+        v-show="!wizardStep"
         v-model="observationRows"
         v-model:save-attempted="saveAttempted"
         :node="node"
@@ -483,7 +491,7 @@ async function save(): Promise<void> {
 
     </fieldset>
 
-    <template #footer>
+    <template v-if="showFooter" #footer>
       <!-- Incomplete rows only surface as an error once a save was attempted. -->
       <p v-if="auth.canEdit && saveAttempted && hasIncompleteTags" class="save-error" role="alert">{{ t('nodeEditor.requiredTagFields') }}</p>
       <Button :label="t(creation ? 'map.create.abort' : 'nodeEditor.cancel')" :disabled="creation?.saving" text severity="secondary" @click="close" />
@@ -611,14 +619,5 @@ async function save(): Promise<void> {
 .save-error {
   margin: 0.375rem 0 0;
   color: var(--p-red-500);
-}
-</style>
-<style>
-/* The panel reflects the selection state instead of appearing transiently,
-   so it shows and hides instantly rather than sliding. The classes are
-   global because PrimeVue renders the drawer in a portal. */
-.p-drawer-enter-active,
-.p-drawer-leave-active {
-  animation: none !important;
 }
 </style>

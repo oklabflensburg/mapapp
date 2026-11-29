@@ -89,7 +89,7 @@ function onEditRelation(group: NodeGroup): void {
 </script>
 
 <template>
-  <main class="home" :class="{ 'editor-open': editTarget || relationTarget || mapRef?.creation }">
+  <main class="home" :class="{ 'editor-open': editTarget || relationTarget || mapRef?.creation?.accepted }">
     <p v-if="mapStatusMessage" class="map-status" role="status">{{ mapStatusMessage }}</p>
     <UserBar />
     <OsmMap
@@ -102,7 +102,7 @@ function onEditRelation(group: NodeGroup): void {
       @deselect-relation="deselectRelation"
     />
     <NodeTagPanel
-      :visible="editTarget !== null || relationTarget !== null || !!mapRef?.creation"
+      :visible="editTarget !== null || relationTarget !== null || (mapRef?.creation?.accepted ?? false)"
       :creation="mapRef?.creation ?? null"
       :node="editTarget"
       :relation="relationTarget"
@@ -123,13 +123,14 @@ function onEditRelation(group: NodeGroup): void {
   height: 100dvh;
 }
 
-/* Keep map controls in the visible map area above the bottom editor. */
+/* Keep map controls in the visible map area above the bottom editor; the
+   offset tracks the panel height, including drag-handle changes. */
 .home.editor-open :deep(.locate-button) {
-  bottom: calc(45dvh + 0.75rem);
+  bottom: calc(var(--map-editor-height, 75dvh) + 0.75rem);
 }
 
 .home.editor-open :deep(.leaflet-bottom) {
-  bottom: 45dvh;
+  bottom: var(--map-editor-height, 75dvh);
 }
 
 /* Floating status chip above the map; clear of notches and Leaflet's own
