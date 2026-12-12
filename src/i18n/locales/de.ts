@@ -51,6 +51,7 @@ export default {
       confirm: 'Übernehmen',
       failed: 'Die Knoten konnten nicht gespeichert werden.',
       retry: 'Erneut versuchen',
+      directionConflict: 'Alle markierten Punkte müssen auf einer durchgehenden Straße liegen.',
     },
     editor: {
       resize: 'Bedienfeldhöhe anpassen',

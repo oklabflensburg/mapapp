@@ -53,6 +53,10 @@ const routing = useRoutingStore()
 const createMode = ref(false)
 const creating = ref(false)
 const createFailed = ref(false)
+// A placement was rejected because its parent way does not share the
+// batch's street direction; the message stays until the next accepted
+// placement or a finished/aborted batch (see placementChainsWithBatch).
+const parentConflict = ref(false)
 // Creation runs in two steps: nodes are drawn first, and the observation
 // panel only opens once the drawn batch is accepted.
 const batchAccepted = ref(false)
@@ -230,6 +234,15 @@ function onKeydown(event: KeyboardEvent): void {
 function placePendingNode(click: L.LatLng, target?: NodeEditTarget): void {
   const existing = target ? userNodes.byIdentity.get(nodeKey(target)) : undefined
   const parent = existing?.parents[0] ?? existing ?? target
+  const parentKeyValue = parent ? nodeKey(parent) : undefined
+  // A drawn section lies on one street: a placement whose parent way has a
+  // different direction than the ways already placed is rejected (see
+  // placementChainsWithBatch) instead of creating a directionless relation.
+  if (!placementChainsWithBatch(parentKeyValue)) {
+    parentConflict.value = true
+    return
+  }
+  parentConflict.value = false
   if (parent) {
     placedParents.value[nodeKey(parent)] = ('name' in parent ? parent.name : undefined)
       || ('tags' in parent ? tagValue(parent.tags, 'name') : undefined)
@@ -240,7 +253,7 @@ function placePendingNode(click: L.LatLng, target?: NodeEditTarget): void {
     providerNodeId: crypto.randomUUID(),
     latitude: click.lat,
     longitude: click.lng,
-    parentKey: parent ? nodeKey(parent) : undefined,
+    parentKey: parentKeyValue,
     parent: parent
       ? parent.id !== undefined
         ? { id: parent.id }
@@ -249,6 +262,31 @@ function placePendingNode(click: L.LatLng, target?: NodeEditTarget): void {
   }
   pendingNodes.value = [...pendingNodes.value, node]
   pendingNodeLayer?.render(pendingNodes.value)
+}
+
+// Whether a placement with the given parent still chains with the parent
+// ways already in the batch: the batch's OSM way parents must join into one
+// continuous street line (see chainWays). False exactly when the placement
+// would add a second way of a different direction — another street, ways
+// that do not connect, or an ambiguous junction. Parents without a direction
+// (no parent, an OSM point node, a local node) never conflict; the ways are
+// ordered by their ids like in batchStreetLine, so the verdict does not
+// depend on the placement order either.
+function placementChainsWithBatch(parentKeyValue: string | undefined): boolean {
+  const keys = new Set<string | undefined>([parentKeyValue])
+  for (const node of [...savedBatchNodes.value, ...pendingNodes.value]) {
+    keys.add(nodeParentKey(node))
+  }
+  const ways = [...keys]
+    .filter((key): key is string =>
+      key !== undefined && key.startsWith('OSM:')
+      && osmData.lineStringById.has(key.slice('OSM:'.length)))
+    .sort()
+    .map(key => osmData.lineStringById.get(key.slice('OSM:'.length))!)
+  if (ways.length < 2) {
+    return true
+  }
+  return chainWays(ways) !== undefined
 }
 
 // The dialog name overrides any name tag on the node or relation; the other
@@ -393,6 +431,7 @@ function finishBatch(): void {
   savedBatchObservations.clear()
   placedParents.value = {}
   createFailed.value = false
+  parentConflict.value = false
   batchAccepted.value = false
   pendingNodeLayer?.render([])
 }
@@ -460,6 +499,15 @@ const areasInteractive = computed(
     !creating.value,
 )
 
+// The identity key of the parent a placed or saved batch node belongs to.
+function nodeParentKey(node: PendingNode | UserNode): string | undefined {
+  if ('parentKey' in node && node.parentKey !== undefined) {
+    return node.parentKey
+  }
+  const parents = (node as UserNode).parents
+  return parents?.[0] ? nodeKey(parents[0]) : undefined
+}
+
 // The batch's distinct parent identity keys (see nodeKey): one entry per
 // different parent among the placed nodes, undefined for a parentless
 // node. Null outside the active batch.
@@ -471,14 +519,7 @@ const batchParentKeys = computed<(string | undefined)[] | null>(() => {
   if (batch.length === 0) {
     return null
   }
-  const keys = batch.map((node): string | undefined => {
-    if ('parentKey' in node && node.parentKey !== undefined) {
-      return node.parentKey
-    }
-    const parents = (node as UserNode).parents
-    return parents?.[0] ? nodeKey(parents[0]) : undefined
-  })
-  return [...new Set(keys)]
+  return [...new Set(batch.map(nodeParentKey))]
 })
 
 // The continuous parent street whose direction the new relation adopts: the
@@ -757,6 +798,7 @@ onBeforeUnmount(() => {
     <p v-if="routing.noRoute" role="alert">{{ t('map.routing.noRoute') }}</p>
     <p v-if="routing.failed" role="alert">{{ t('map.routing.failed') }}</p>
     <p v-if="routeSummary" role="status">{{ routeSummary }}</p>
+    <p v-if="parentConflict" role="alert">{{ t('map.create.directionConflict') }}</p>
   </div>
 </template>
 

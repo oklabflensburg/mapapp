@@ -411,6 +411,28 @@ try {
   await page.keyboard.press('Escape')
   await expect(add).toHaveAttribute('aria-pressed', 'false')
 
+  // A placement whose parent way does not chain with the drawn batch's
+  // street is rejected: clicking another street places nothing (the single
+  // placed node keeps no preview line, where a placed second node would
+  // draw the chord) and shows the error message; the next placement on the
+  // same street's chained section is accepted and clears the message.
+  await add.click()
+  await page.mouse.click(splitWest.x, splitWest.y)
+  const otherStreet = screenPos(9.438, BEND.latLeg)
+  await page.mouse.click(otherStreet.x, otherStreet.y)
+  await expect(page.getByRole('alert')).toHaveText('All marked points must lie on one continuous street.')
+  const conflictChordMid = {
+    x: (splitWest.x + otherStreet.x) / 2,
+    y: (splitWest.y + otherStreet.y) / 2,
+  }
+  assert.equal(await hasAmber(conflictChordMid.x, conflictChordMid.y, 4), false,
+    'rejected placement draws no preview line')
+  await page.mouse.click(splitNorth.x, splitNorth.y)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect.poll(() => hasAmber(splitLegMid.x, splitLegMid.y)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(add).toHaveAttribute('aria-pressed', 'false')
+
   console.log('PASS: direction arrows follow selection, keep clicks passing through, and follow line geometry')
 } finally {
   await browser.close()

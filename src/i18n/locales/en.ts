@@ -51,6 +51,7 @@ export default {
       confirm: 'Confirm',
       failed: 'Could not save the nodes.',
       retry: 'Retry',
+      directionConflict: 'All marked points must lie on one continuous street.',
     },
     editor: {
       resize: 'Adjust panel height',
