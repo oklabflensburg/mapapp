@@ -37,8 +37,9 @@ const SELECTED_LINE_OVERRIDES: L.PolylineOptions = {
 export interface NodeGroupRenderOptions {
   selectedGroupId?: number
   onSelect?: (group: NodeGroup) => void
-  // Whether the collected batch's direction is known (one shared parent
-  // way): the preview then shows arrowheads along the inherited direction
+  // Whether the collected batch's direction is known (one continuous parent
+  // street: a single OSM way, or the batch's way parents chained into one
+  // line): the preview then shows arrowheads along the inherited direction
   // (see specs/map-editing/relation-parent-direction/spec.md). A preview
   // without a direction stays arrowless.
   previewShowsDirection?: boolean

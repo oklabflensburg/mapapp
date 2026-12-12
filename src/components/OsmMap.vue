@@ -319,9 +319,9 @@ async function savePendingNodes(input: NodeCreationInput): Promise<void> {
       return
     }
 
-    // Corrected direction first: members listed along the parent way when
-    // the batch has a single parent way, placement order otherwise.
-    const way = batchParentWay.value
+    // Corrected direction first: members listed along the parent street
+    // when its direction applies, placement order otherwise.
+    const way = batchStreetLine.value
     const orderedSaved = way === null ? savedBatchNodes.value : orderByWayDirection(savedBatchNodes.value, way)
     const memberReferences = orderedSaved.map((node) => ({ id: node.id }))
 
@@ -481,47 +481,35 @@ const batchParentKeys = computed<(string | undefined)[] | null>(() => {
   return [...new Set(keys)]
 })
 
-// The one parent way whose direction the new relation adopts: when every
-// node of the batch belongs to the same single OSM way (the street the part
-// lies on), the relation inherits that way's direction (see
-// specs/map-editing/relation-parent-direction/spec.md); any other parent
-// mix leaves direction to the placement order.
-const batchParentWay = computed<[number, number][] | null>(() => {
-  const keys = batchParentKeys.value
-  if (keys === null || keys.length !== 1) {
-    return null
-  }
-  const [shared] = keys
-  if (shared === undefined || !shared.startsWith('OSM:')) {
-    return null
-  }
-  return osmData.lineStringById.get(shared.slice('OSM:'.length)) ?? null
-})
-
-// The continuous street line the preview follows: the batch's OSM way
-// parents chained into one line — a street is regularly split into several
-// OSM ways at intersections, and the preview follows it across those
-// section boundaries (see chainWays). Null when the parents are not all
-// OSM ways, their geometry is missing, or they do not connect into one
-// line.
+// The continuous parent street whose direction the new relation adopts: the
+// batch's OSM way parents chained into one line — a single way, or a street
+// regularly split into several OSM ways at intersections, joined at their
+// shared section boundaries (see chainWays). The relation inherits that
+// street's direction (see specs/map-editing/relation-parent-direction/
+// spec.md); the ways are ordered by their ids before chaining, so the chain —
+// and with it the inherited direction — is the same whatever order the nodes
+// were placed in. Null when the parents are not all OSM ways, their geometry
+// is missing, or they do not connect into one line: any other parent mix
+// leaves direction to the placement order.
 const batchStreetLine = computed<[number, number][] | null>(() => {
   const keys = batchParentKeys.value
   if (keys === null || keys.some(key => !key?.startsWith('OSM:'))) {
     return null
   }
-  const ways = keys.map(key => osmData.lineStringById.get(key!.slice('OSM:'.length)))
+  const ways = [...keys].sort()
+    .map(key => osmData.lineStringById.get(key!.slice('OSM:'.length)))
   if (ways.some(way => way === undefined)) {
     return null
   }
   return chainWays(ways as [number, number][][]) ?? null
 })
 
-// Ordered batch nodes: along the parent way when its direction applies,
+// Ordered batch nodes: along the parent street when its direction applies,
 // placement order otherwise. Used for the preview and the create save.
 const orderedBatchNodes = computed(() => {
   if (createMode.value || creating.value) {
     const batch = [...savedBatchNodes.value, ...pendingNodes.value]
-    return batchParentWay.value === null ? batch : orderByWayDirection(batch, batchParentWay.value)
+    return batchStreetLine.value === null ? batch : orderByWayDirection(batch, batchStreetLine.value)
   }
   return []
 })
@@ -529,7 +517,7 @@ const orderedBatchNodes = computed(() => {
 // Live preview of the relation being formed: the pending (and already saved)
 // batch nodes in edit mode, where two or more nodes become a node relation
 // on save. NodeGroupLayer draws the dashed line through them as soon as a
-// second node exists; when a parent way's direction applies, it shows
+// second node exists; when a parent street's direction applies, it shows
 // arrowheads along that inherited direction.
 const relationPreviewPoints = computed(() =>
   orderedBatchNodes.value.map((node) => ({ latitude: node.latitude, longitude: node.longitude })))
@@ -538,7 +526,7 @@ function renderNodeGroups(): void {
   nodeGroupLayer?.render(nodeGroups.groups, relationPreviewPoints.value, {
     selectedGroupId: selectedGroupId.value,
     onSelect: areasInteractive.value ? onSelectGroup : undefined,
-    previewShowsDirection: batchParentWay.value !== null,
+    previewShowsDirection: batchStreetLine.value !== null,
     // Relation lines follow their parent street's own geometry: the saved
     // relations chain their OSM way parents, the collected preview uses the
     // batch's chained street line.

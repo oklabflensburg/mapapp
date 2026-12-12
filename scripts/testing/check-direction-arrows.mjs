@@ -43,6 +43,11 @@ const RELATION = { lat: 54.80011, lonWest: 9.4326, lonEast: 9.4414 }
 // the-street scenario places its two nodes on the two legs, so only a line
 // along the street's own geometry connects them around the corner.
 const BEND = { latLeg: 54.795, latNorth: 54.797, lonWest: 9.436, lonCorner: 9.44 }
+// One street that OSM splits into two ways at a junction (a section
+// boundary), clear of every other fixture line: the split-street scenario
+// places one node on each way, so the batch has two parent ways that chain
+// into the one street.
+const SPLIT = { lat: 54.805, lonWest: 9.43, lonCorner: 9.4375, latNorth: 54.8065 }
 
 // The relation-mode preview is placed roughly north-west of the screen center
 // where no fixture renders.
@@ -93,6 +98,24 @@ const fixture = () => ({
           [BEND.lonWest, BEND.latLeg], [BEND.lonCorner, BEND.latLeg],
           [BEND.lonCorner, BEND.latNorth],
         ],
+      },
+    },
+    {
+      type: 'Feature',
+      id: 'w-split-a',
+      properties: { name: 'Split Street', highway: 'residential' },
+      geometry: {
+        type: 'LineString',
+        coordinates: [[SPLIT.lonWest, SPLIT.lat], [SPLIT.lonCorner, SPLIT.lat]],
+      },
+    },
+    {
+      type: 'Feature',
+      id: 'w-split-b',
+      properties: { name: 'Split Street', highway: 'residential' },
+      geometry: {
+        type: 'LineString',
+        coordinates: [[SPLIT.lonCorner, SPLIT.lat], [SPLIT.lonCorner, SPLIT.latNorth]],
       },
     },
   ],
@@ -357,6 +380,34 @@ try {
   }
   assert.equal(await hasAmber(bendChordMid.x, bendChordMid.y, 4), false,
     'preview follows the parent street around the bend, not the chord')
+  await page.keyboard.press('Escape')
+  await expect(add).toHaveAttribute('aria-pressed', 'false')
+
+  // A relation drawn along one street that OSM splits into two ways (one
+  // node placed on each parent way) inherits the chained street's direction
+  // too: placed north-leg first and west second, the preview arrows still
+  // run with the street (east along the first leg, against the placement
+  // order), and the dashed line follows both sections around the junction
+  // instead of the straight chord.
+  const splitWest = screenPos(9.4315, SPLIT.lat)
+  const splitNorth = screenPos(SPLIT.lonCorner, 54.8062)
+  await add.click()
+  await page.mouse.click(splitNorth.x, splitNorth.y)
+  await page.mouse.click(splitWest.x, splitWest.y)
+  const splitLegMid = screenPos(9.4345, SPLIT.lat)
+  const splitNorthLegMid = screenPos(SPLIT.lonCorner, 54.8057)
+  await expect.poll(() => hasAmber(splitLegMid.x, splitLegMid.y)).toBe(true)
+  await expect.poll(() => hasAmber(splitNorthLegMid.x, splitNorthLegMid.y)).toBe(true)
+  const splitChordMid = {
+    x: (splitWest.x + splitNorth.x) / 2,
+    y: (splitWest.y + splitNorth.y) / 2,
+  }
+  assert.equal(await hasAmber(splitChordMid.x, splitChordMid.y, 4), false,
+    'split-street preview follows the chained street, not the chord')
+  // The slice from the western to the northern node is ~94 px long, so the
+  // single arrowhead sits at its midpoint, 47 px along the first leg.
+  const splitArrowX = splitWest.x + 47
+  await assertHorizontalArrowDirection(splitArrowX, splitWest.y, true)
   await page.keyboard.press('Escape')
   await expect(add).toHaveAttribute('aria-pressed', 'false')
 
