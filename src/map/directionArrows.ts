@@ -5,10 +5,16 @@ import * as L from 'leaflet'
 // The layers (and with them these arrows) are rebuilt on every moveend, so
 // the size stays correct across zoom changes.
 
-// Aimed spacing between arrowheads along a line, and the chevron's size, in
-// screen pixels at the zoom the arrows were computed for.
+// Aimed spacing between arrowheads along a line, the chevron's size and its
+// stroke width, in screen pixels at the zoom the arrows were computed for.
 const ARROW_SPACING_PX = 120
-const ARROW_SIZE_PX = 9
+const ARROW_SIZE_PX = 12
+const ARROW_WEIGHT_PX = 3
+// Each chevron gets a white casing slightly wider than its stroke, so it
+// stays readable on top of the colored line it decorates and against dark
+// map backgrounds.
+const ARROW_CASING_COLOR = '#ffffff'
+const ARROW_CASING_WIDTH_PX = 3
 
 export interface DirectionArrowStyle {
   color: string
@@ -63,14 +69,14 @@ export function drawDirectionArrows(
 
 // Builds the chevron at the given screen distance along the segments: a
 // wing-tip-wing polyline straddling the line and pointing along its local
-// direction of travel.
+// direction of travel, drawn over a white casing.
 function chevronAt(
   segments: { start: L.Point; end: L.Point; length: number }[],
   distance: number,
   map: L.Map,
   zoom: number,
   style: DirectionArrowStyle,
-): L.Polyline {
+): L.LayerGroup {
   let index = 0
   let remaining = distance
   while (index < segments.length - 1 && remaining > segments[index].length) {
@@ -85,19 +91,27 @@ function chevronAt(
   const half = ARROW_SIZE_PX / 2
   const tip = position.add(direction.multiplyBy(half))
   const back = position.subtract(direction.multiplyBy(half))
-  return L.polyline(
-    [
-      map.unproject(back.add(perpendicular.multiplyBy(half)), zoom),
-      map.unproject(tip, zoom),
-      map.unproject(back.subtract(perpendicular.multiplyBy(half)), zoom),
-    ],
-    {
-      color: style.color,
-      weight: style.weight ?? 2,
-      opacity: style.opacity ?? 1,
-      // Purely visual: an arrowhead never intercepts clicks aimed at the
-      // way or relation line it decorates.
-      interactive: false,
-    },
-  )
+  const positions = [
+    map.unproject(back.add(perpendicular.multiplyBy(half)), zoom),
+    map.unproject(tip, zoom),
+    map.unproject(back.subtract(perpendicular.multiplyBy(half)), zoom),
+  ]
+  const weight = style.weight ?? ARROW_WEIGHT_PX
+  const opacity = style.opacity ?? 1
+  // Purely visual: an arrowhead never intercepts clicks aimed at the
+  // way or relation line it decorates.
+  const casing = L.polyline(positions, {
+    color: ARROW_CASING_COLOR,
+    weight: weight + ARROW_CASING_WIDTH_PX,
+    opacity,
+    interactive: false,
+  })
+  const chevron = L.polyline(positions, {
+    color: style.color,
+    weight,
+    opacity,
+    interactive: false,
+  })
+  // The casing is added first, so the chevron's stroke draws on top of it.
+  return L.layerGroup([casing, chevron])
 }

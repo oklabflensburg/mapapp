@@ -76,10 +76,12 @@ export function useNodeTagSave(
       })
       if (!saved || !isCurrentDraft()) return
 
-      // Reload normalized rows after the entire pass succeeds. If the selected relation was removed,
-      // continue editing another relation on the range, or close the drawer when the range is empty.
+      // A completed node save ends the editing session, so the drawer closes
+      // (it reloads a fresh draft from the stores the next time it opens). If
+      // the selected relation was removed, continue editing another relation
+      // on the range, or close the drawer when the range is empty.
       if (node) {
-        draft.loadNodeDraft(node)
+        handlers.close()
       } else if (relation) {
         const onRange = draft.relationsOnRange(relation)
         const target = onRange.find(group => group.id === relation.id) ?? onRange[0]

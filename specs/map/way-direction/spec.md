@@ -1,7 +1,7 @@
 # Way direction indicators (arrows on ways and node relations)
 
-**Status:** Implemented and verified (2026-11-18).
-**Code:** `src/map/directionArrows.ts` (chevron geometry), `src/map/nodeGroupLayer.ts` (relation and preview arrows), `src/map/osmFeatureLayer.ts` (way arrows, arrow recoloring on selection), `src/stores/settings.ts` + `src/views/ProfileView.vue` + `src/components/OsmMap.vue` (the client setting, its profile toggle and the re-render)
+**Status:** Implemented and verified (revised 2026-12-02: arrows always shown, the profile setting removed).
+**Code:** `src/map/directionArrows.ts` (chevron geometry), `src/map/nodeGroupLayer.ts` (relation and preview arrows), `src/map/osmFeatureLayer.ts` (way arrows, arrow recoloring on selection)
 **Browser check:** `scripts/testing/check-direction-arrows.mjs`
 **Related:** [Flensburg basemap](../flensburg-map/spec.md) (way rendering), [Way observations](../../map-editing/way-observations/spec.md) (way selection), [Street part aspects](../../map-editing/street-part-aspects/spec.md) (direction grammar that motivates this feature)
 
@@ -41,11 +41,9 @@ The map must show the direction of every way and relation line, so the direction
 - Arrowheads are purely visual overlays: they are not hit-testable and never swallow, block or redirect clicks. Clicking where an arrowhead sits behaves exactly like clicking the underlying way stroke or relation line today (selection, extended stroke tolerance, click-passthrough in create/relation/routing modes all unchanged).
 - Arrows do not change existing line styling (colors, weights, opacity, approved/pending/selected distinctions) and introduce no new visibility rules: whoever sees a given line today sees its arrows.
 
-### R6 — Arrows are configurable (client setting)
-- Each visitor can turn the way-direction arrows off and on in the profile page's client settings; the change applies to the map immediately and is remembered on the device (localStorage, backend storage is not involved for anonymous visitors and not used at all for this setting).
-- The setting applies uniformly to every arrowhead covered here: OSM way strokes, node relations and the relation-mode preview.
-- **Default: on** — the arrows render unless the visitor turned them off.
-- Turning the arrows off changes only the arrowheads: line styling, interaction and visibility behave exactly as before.
+### R6 — Arrows are always shown
+- The arrowheads render unconditionally: there is no visitor-facing setting to turn them off, so the direction is never silently missing on a device (a per-browser setting left off was indistinguishable in use from a rendering bug).
+- Line styling, interaction and visibility behave exactly as without the arrows.
 
 ## Acceptance criteria
 
@@ -56,7 +54,7 @@ The map must show the direction of every way and relation line, so the direction
 - **AC5 (R4):** Given a long street filling most of the screen width, several arrowheads appear at regular spacing, all constant in screen size across zoom levels.
 - **AC6 (R5):** Given a way stroke with an arrowhead on it, clicking the arrowhead's screen position selects that way exactly as clicking the stroke beside it does.
 - **AC7 (R1):** The feature works against the current `/api` and OSM export with no data or API changes.
-- **AC8 (R6):** Given the profile setting is switched off (and the page reloaded), ways, loops and relations render without arrowheads while their strokes stay unchanged; switching it back on restores the arrows.
+- **AC8 (R6):** The profile page exposes no way-direction setting; ways, loops and relations always render their arrowheads.
 
 ## Open questions / assumptions
 
@@ -68,12 +66,12 @@ The map must show the direction of every way and relation line, so the direction
 ## Verified decisions (product owner)
 
 - Arrows appear on **both** OSM ways and node relations.
-- Originally the arrows were decided to be always shown without a toggle; revised on 2026-11-18: they are now **configurable per visitor** (profile setting), with **on as the default**.
+- Originally the arrows were decided to be always shown without a toggle; revised on 2026-11-18 to be **configurable per visitor** (profile setting, on by default); revised again on 2026-12-02 back to **always shown**: the per-browser setting was removed — a browser with the setting left off showed no arrows at all, which was indistinguishable in use from a rendering bug.
 
 ## Verification
 
 - **Passed — build:** `npm run build` (vue-tsc + Vite) is clean.
-- **Passed — direction check:** `node scripts/testing/check-direction-arrows.mjs` (Vite running, `APP_URL` set) — AC1: a straight way's single arrowhead points along coordinate order and flips when the geometry is reversed on reload; AC2: the closed-way loop carries arrowheads along its course (top and right edges sampled); AC4: several evenly spread arrowheads on a long line (AC5's spacing); R3: the saved relation's arrowhead follows member order, and the dashed edit-mode preview gets live arrowheads in collection order; R5: a click on an arrowhead's off-line wing still selects the way underneath (the editor drawer opens) instead of the arrowhead swallowing it; AC8: the profile page's toggle turns every arrowhead off (strokes stay rendered, verified on the way, the loop and the relation after a reload) and back on. The check intercepts the geojson and all API calls, so it never touches the development database.
+- **Passed — direction check:** `node scripts/testing/check-direction-arrows.mjs` (Vite running, `APP_URL` set) — AC1: a straight way's single arrowhead points along coordinate order and flips when the geometry is reversed on reload; AC2: the closed-way loop carries arrowheads along its course (top and right edges sampled); AC4: several evenly spread arrowheads on a long line (AC5's spacing); R3: the saved relation's arrowhead follows member order, and the dashed edit-mode preview gets live arrowheads in collection order; R5: a click on an arrowhead's off-line wing still selects the way underneath (the editor drawer opens) instead of the arrowhead swallowing it. The check intercepts the geojson and all API calls, so it never touches the development database.
 - **Passed — regression checks:** `check-node-relation` (relation creation, preview, line click, zoom, reload), `check-relation-approval-color`, `check-node-selection` and `check-map-editing` all pass unchanged with arrows enabled.
 - **Not covered by the browser check:** AC3 (no arrowheads on points and areas) is guaranteed by construction — the way loops only render arrows for `LineString` geometry in `osmFeatureLayer.ts` — and is backed by code reading, not sampled pixels. AC7 (no data/API change) likewise holds by construction: the arrows are computed client-side from already-loaded geometry (`R1`).
 - **Pre-existing failure, unrelated:** `check-osm-render` fails on `main` exactly the same way before and after this change ("no empty spot found in the viewport"); its deselect step can no longer find an empty click target in the current Flensburg export, not an arrow issue.

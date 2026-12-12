@@ -2,7 +2,7 @@
 // the default http://localhost:5173). API, session, and OSM fixtures are
 // intercepted so this check never writes to the development database.
 // Checks arrow visibility on selection and deselection, geometry and member
-// order, spacing, click passthrough, and the profile setting.
+// order, spacing, and click passthrough.
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 
@@ -38,6 +38,11 @@ const STREET = { name: 'Hammer Weg', lat: 54.7895, lonWest: 9.42919, lonEast: 9.
 const LONG_STREET = { lat: 54.77219, lonWest: 9.38776, lonEast: 9.48624 }
 const LOOP = { lonWest: 9.39353, lonEast: 9.44503, latTop: 54.78704, latBottom: 54.77466 }
 const RELATION = { lat: 54.80011, lonWest: 9.4326, lonEast: 9.4414 }
+// A bent street (west leg around a corner to the north) north-west of the
+// screen center, clear of every other fixture line: the preview-follows-
+// the-street scenario places its two nodes on the two legs, so only a line
+// along the street's own geometry connects them around the corner.
+const BEND = { latLeg: 54.795, latNorth: 54.797, lonWest: 9.436, lonCorner: 9.44 }
 
 // The relation-mode preview is placed roughly north-west of the screen center
 // where no fixture renders.
@@ -75,6 +80,18 @@ const fixture = () => ({
           [LOOP.lonWest, LOOP.latTop], [LOOP.lonEast, LOOP.latTop],
           [LOOP.lonEast, LOOP.latBottom], [LOOP.lonWest, LOOP.latBottom],
           [LOOP.lonWest, LOOP.latTop],
+        ],
+      },
+    },
+    {
+      type: 'Feature',
+      id: 'w-bend',
+      properties: { highway: 'residential' },
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [BEND.lonWest, BEND.latLeg], [BEND.lonCorner, BEND.latLeg],
+          [BEND.lonCorner, BEND.latNorth],
         ],
       },
     },
@@ -122,6 +139,33 @@ async function hasInk(x, y, radius = 1) {
     const data = canvas.getContext('2d').getImageData(x0, y0, size, size).data
     for (let i = 3; i < data.length; i += 4) {
       if (data[i] >= 90) {
+        return true
+      }
+    }
+    return false
+  }, { x, y, radius })
+}
+
+// The pending preview's amber (#d97706): the fixture streets themselves
+// render in the theme's primary color, so amber isolates the preview line
+// from the street it follows.
+async function hasAmber(x, y, radius = 4) {
+  return page.evaluate(({ x, y, radius }) => {
+    const canvas = document.querySelector('.leaflet-overlay-pane canvas')
+    if (!canvas) {
+      return false
+    }
+    const rect = canvas.getBoundingClientRect()
+    const scale = canvas.width / rect.width
+    const x0 = Math.max(0, Math.floor((x - rect.left - radius) * scale))
+    const y0 = Math.max(0, Math.floor((y - rect.top - radius) * scale))
+    const size = Math.ceil((radius * 2 + 1) * scale)
+    const data = canvas.getContext('2d').getImageData(x0, y0, size, size).data
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] >= 90
+        && Math.abs(data[i] - 217) <= 45
+        && Math.abs(data[i + 1] - 119) <= 45
+        && Math.abs(data[i + 2] - 6) <= 45) {
         return true
       }
     }
@@ -177,19 +221,19 @@ async function countClusters({ horizontal, from, to, fixed }) {
   }, { horizontal, from, to, fixed })
 }
 
-// A chevron opens behind its center: the wing back vertices sit 4.5px off
+// A chevron opens behind its center: the wing back vertices sit 6px off
 // the line BEHIND the arrowhead's center, while the tip only touches the
-// line AHEAD of it (see drawDirectionArrows, chevron half size 4.5px). So a
-// block of arrowhead pixels 4.5px off the line exists only on the direction
+// line AHEAD of it (see drawDirectionArrows, chevron half size 6px). So a
+// block of arrowhead pixels 6px off the line exists only on the direction
 // of travel's back side for a horizontal line (east = west of the center).
 // The opposite side stays empty there (verified against the rendered pixel
 // map: only the tip's approach, closer to the line, reaches it).
 function arrowSample(midX, lineY, east) {
-  return east ? { x: midX - 4.5, y: lineY - 4.5 } : { x: midX + 4.5, y: lineY - 4.5 }
+  return east ? { x: midX - 6, y: lineY - 6 } : { x: midX + 6, y: lineY - 6 }
 }
 
 function emptySideSample(midX, lineY, east) {
-  return east ? { x: midX + 6, y: lineY - 5 } : { x: midX - 6, y: lineY - 5 }
+  return east ? { x: midX + 8, y: lineY - 7 } : { x: midX - 8, y: lineY - 7 }
 }
 
 async function assertHorizontalArrowDirection(midX, lineY, expectEast) {
@@ -293,38 +337,30 @@ try {
   await page.keyboard.press('Escape')
   await expect(add).toHaveAttribute('aria-pressed', 'false')
 
-  const arrowSwitch = () => page.locator('#setting-way-direction')
-  await page.goto(`${APP_URL}/profile`)
-  await expect(arrowSwitch()).toBeVisible()
-  await arrowSwitch().click()
-  await expect(arrowSwitch()).toHaveAttribute('data-p-checked', 'false')
-  await page.goto(APP_URL)
-  await selectLine(streetMid, streetWest.y)
-  const reversedWing = arrowSample(streetMid, streetWest.y, false)
-  assert.equal(await hasInk(reversedWing.x, reversedWing.y), false, 'selected way has no arrows with the setting off')
-  await closeSelection()
-  await selectLine(relationMid, relationWest.y)
-  assert.equal(await hasInk(relationWing.x, relationWing.y), false, 'selected relation has no arrows with the setting off')
-
-  // The direction-known preview shows no arrowheads with the setting off
-  // either; the parent-direction inheritance still orders the relation on
-  // save, only the indicator disappears.
+  // A preview whose nodes sit on one parent way follows that street's own
+  // geometry exactly: two placements on the bent street's two legs make the
+  // dashed preview run around the corner along the street — amber on both
+  // legs between the placements, and none on the straight chord between
+  // them (which a chord preview would cover, dashes and arrowhead included).
+  const bendOnWestLeg = screenPos(9.4368, BEND.latLeg)
+  const bendOnNorthLeg = screenPos(BEND.lonCorner, 54.7968)
   await add.click()
-  await page.mouse.click(streetSpotWest.x, streetSpotWest.y)
-  await page.mouse.click(streetSpotEast.x, streetSpotEast.y)
-  const inheritWing = arrowSample((streetSpotWest.x + streetSpotEast.x) / 2, streetWest.y, false)
-  assert.equal(await hasInk(inheritWing.x, inheritWing.y), false, 'direction-known preview has no arrows with the setting off')
+  await page.mouse.click(bendOnWestLeg.x, bendOnWestLeg.y)
+  await page.mouse.click(bendOnNorthLeg.x, bendOnNorthLeg.y)
+  const bendLegEast = screenPos(9.4393, BEND.latLeg)
+  const bendBelowCorner = screenPos(BEND.lonCorner, 54.79535)
+  await expect.poll(() => hasAmber(bendLegEast.x, bendLegEast.y)).toBe(true)
+  await expect.poll(() => hasAmber(bendBelowCorner.x, bendBelowCorner.y)).toBe(true)
+  const bendChordMid = {
+    x: (bendOnWestLeg.x + bendOnNorthLeg.x) / 2,
+    y: (bendOnWestLeg.y + bendOnNorthLeg.y) / 2,
+  }
+  assert.equal(await hasAmber(bendChordMid.x, bendChordMid.y, 4), false,
+    'preview follows the parent street around the bend, not the chord')
   await page.keyboard.press('Escape')
   await expect(add).toHaveAttribute('aria-pressed', 'false')
 
-  await page.goto(`${APP_URL}/profile`)
-  await arrowSwitch().click()
-  await expect(arrowSwitch()).toHaveAttribute('data-p-checked', 'true')
-  await page.goto(APP_URL)
-  await selectLine(streetMid, streetWest.y)
-  await assertHorizontalArrowDirection(streetMid, streetWest.y, false)
-
-  console.log('PASS: direction arrows follow selection and the profile setting, keep clicks passing through, and follow line geometry')
+  console.log('PASS: direction arrows follow selection, keep clicks passing through, and follow line geometry')
 } finally {
   await browser.close()
 }

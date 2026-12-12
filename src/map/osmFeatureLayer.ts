@@ -13,11 +13,6 @@ export interface OsmFeatureLayerDeps {
   onSelect: () => void
 }
 
-export interface OsmFeatureRenderOptions {
-  // Whether to show direction arrows on the selected way.
-  showArrows?: boolean
-}
-
 // Renders the indexed OSM features intersecting the current viewport:
 // visibility filtering, draw order (large areas first), highlighting and
 // click handling. The layer is rebuilt on every render, so the indexed
@@ -42,7 +37,7 @@ export class OsmFeatureLayer {
     this.features = features
   }
 
-  render(options: OsmFeatureRenderOptions = {}): void {
+  render(): void {
     this.layer?.remove()
     this.arrowLayer?.remove()
     this.arrowLayer = undefined
@@ -125,10 +120,8 @@ export class OsmFeatureLayer {
       },
     }).addTo(this.deps.map)
 
-    if (options.showArrows !== false) {
-      this.arrowLayer = L.layerGroup().addTo(this.deps.map)
-      this.renderSelectedArrows()
-    }
+    this.arrowLayer = L.layerGroup().addTo(this.deps.map)
+    this.renderSelectedArrows()
   }
 
   destroy(): void {

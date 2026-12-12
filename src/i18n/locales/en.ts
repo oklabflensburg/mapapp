@@ -115,10 +115,6 @@ export default {
         en: 'English',
         de: 'German',
       },
-      wayDirection: {
-        label: 'Way direction arrows',
-        hint: 'Shows the direction of the selected way or street part. Applied to the map immediately.',
-      },
     },
     tagPriorities: {
       title: 'Tag priorities',

@@ -37,7 +37,7 @@ Street-part cross-section attributes also use ordinary observation tags, with ke
 
 ### R4 — Saving
 - Saving persists all rows (approved list unchanged + the editor's observation rows, including their translation drafts) in one request; the coordinate and identity of the selected feature go with it (provider `OSM`, its feature id).
-- The panel stays open after a successful save and re-splits the sections from the server response; new/edited observations remain presented as "Observations" (they are unapproved).
+- The panel closes after a successful save; it re-opens with a fresh draft loaded from the server (new/edited observations are unapproved and appear under "Observations" again).
 - Save failures are shown in the panel: a generic save-failed message, or a translation-conflict message when the server rejected the observation's translation as changed (HTTP 409).
 
 ### R5 — Approval by an admin
@@ -56,7 +56,7 @@ Street-part cross-section attributes also use ordinary observation tags, with ke
 - **AC2 (R1):** Given an anonymous visitor, the panel opens read-only with a login hint instead of the add-observation inputs.
 - **AC3 (R2):** The "OSM tags" section shows exactly the feature's OSM tags from the export, with translated labels when the catalog provides them.
 - **AC4 (R3):** Observations are free-form key/value pairs; a way's controlled vocabulary offers fixed keys with pickable values, while any other key can be typed free-form.
-- **AC5 (R4):** After a successful save the panel stays open and the editor's saved pairs remain in the Observations section (unapproved).
+- **AC5 (R4):** After a successful save the panel closes; re-opening the feature shows the editor's saved pairs under "Observations" (unapproved).
 - **AC6 (R5):** Given the editor saved `surface=uneven` on a feature, no other user's API response contains it until an admin approves it.
 - **AC7 (R5):** Given an admin approves the editor's `surface=paving_stones` observation, another editor's still-unapproved `surface=asphalt` on the **same node** is removed; the same unapproved pair on a different node is untouched.
 - **AC8 (R6):** Given an approved observation on an OSM feature, an anonymous user sees it as a tag of that feature; the creator sees it in the read-only tag list, no longer as an editable observation.

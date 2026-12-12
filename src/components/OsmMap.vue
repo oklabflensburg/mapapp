@@ -8,7 +8,6 @@ import { useUserNodesStore } from '../stores/userNodes'
 import { nodeKey, tagValue, type NodeEditTarget, type SaveUserNodeInput, type TagEntry, type UserNode } from '../stores/userNodes'
 import { useNodeGroupsStore, type NodeGroup } from '../stores/nodeGroups'
 import { useAuthStore } from '../stores/auth'
-import { useSettingsStore } from '../stores/settings'
 import '../map/leafletIcons'
 import {
   DEFAULT_CENTER,
@@ -28,6 +27,7 @@ import { PendingNodeLayer } from '../map/pendingNodeLayer'
 import type { NodeCreationInput } from '../map/nodeCreation'
 import { crossSectionTags } from '../lib/crossSection'
 import { orderByWayDirection } from '../lib/parentDirection'
+import { chainWays } from '../lib/wayChain'
 import { RoutingLayer } from '../map/routingLayer'
 import { useRoutingStore } from '../stores/routing'
 import { locateUser, type LocationLayers, type MapStatus } from '../map/geolocation'
@@ -109,12 +109,57 @@ function clearSelection(): void {
   osmFeatureLayer?.clearSelection()
 }
 
+// Margin kept between a focused element and the edges of the map strip that
+// stays visible above the editor drawer.
+const FOCUS_MARGIN_PX = 32
+// Fallback for the drawer height before DrawerResizeHandle applied the
+// stored choice; mirrors the 75dvh default of the panel styles.
+const DEFAULT_DRAWER_DVH = 75
+
+// Height of the editor drawer in pixels: it covers the bottom of the
+// viewport, so only the strip above it shows the map. DrawerResizeHandle
+// persists the drawer height as a dvh custom property on <html>.
+function drawerHeight(): number {
+  const dvh = Number.parseFloat(
+    document.documentElement.style.getPropertyValue('--map-editor-height'),
+  )
+  return Number.isFinite(dvh) ? (dvh / 100) * window.innerHeight : (DEFAULT_DRAWER_DVH / 100) * window.innerHeight
+}
+
+// Opening the observation panel covers most of the map: the selection pans
+// into the strip that stays visible above the drawer. The zoom level never
+// changes — the element is centered in the strip instead of fitted to it. An
+// element already inside the strip is left alone, so browsing with an open
+// panel does not re-center on every tap.
+function focusSelection(points: { latitude: number; longitude: number }[]): void {
+  const mapInstance = map
+  if (mapInstance === undefined || points.length === 0) {
+    return
+  }
+  const size = mapInstance.getSize()
+  const stripBottom = Math.max(size.y - drawerHeight(), FOCUS_MARGIN_PX)
+  const bounds = L.latLngBounds(points.map((point) => [point.latitude, point.longitude]))
+  const northEast = mapInstance.latLngToContainerPoint(bounds.getNorthEast())
+  const southWest = mapInstance.latLngToContainerPoint(bounds.getSouthWest())
+  if (
+    northEast.y >= FOCUS_MARGIN_PX &&
+    southWest.y <= stripBottom - FOCUS_MARGIN_PX &&
+    northEast.x <= size.x - FOCUS_MARGIN_PX &&
+    southWest.x >= FOCUS_MARGIN_PX
+  ) {
+    return
+  }
+  const center = L.point((northEast.x + southWest.x) / 2, (northEast.y + southWest.y) / 2)
+  mapInstance.panBy(L.point(center.x - size.x / 2, center.y - stripBottom / 2), { animate: true })
+}
+
 // Selects a relation: its whole area is highlighted and any node highlight
 // is dropped. Exposed so the view highlights a relation that was opened from
 // the node panel.
 function selectRelation(group: NodeGroup): void {
   clearSelection()
   selectedGroupId.value = group.id
+  focusSelection(group.members)
 }
 
 // A click on a relation's line selects the relation itself; tags
@@ -141,6 +186,7 @@ function onEditNode(target: NodeEditTarget, click: L.LatLng): boolean {
   clearSelection()
   selectedProviderNodeId = nodeKey(target)
   emit('edit-node', target)
+  focusSelection([target])
   return true
 }
 
@@ -334,6 +380,13 @@ async function savePendingNodes(input: NodeCreationInput): Promise<void> {
   }
 }
 
+// Accepting the drawn batch opens the observation panel: the placed range
+// moves into the map strip that stays visible above it.
+function acceptBatch(): void {
+  batchAccepted.value = true
+  focusSelection(relationPreviewPoints.value)
+}
+
 function finishBatch(): void {
   pendingNodes.value = []
   savedBatchNodes.value = []
@@ -369,8 +422,6 @@ defineExpose({ clearSelection, selectRelation, creation, savePendingNodes, abort
 const userNodes = useUserNodesStore()
 const nodeGroups = useNodeGroupsStore()
 const osmData = useOsmDataStore()
-// The way-direction arrows follow the visitor's client-side setting.
-const settings = useSettingsStore()
 
 // Local nodes remain selectable after approval. The API returns approved
 // nodes plus the current user's pending nodes. OSM overlays keep markers
@@ -409,12 +460,10 @@ const areasInteractive = computed(
     !creating.value,
 )
 
-// The one parent way whose direction the new relation adopts: when every
-// node of the batch belongs to the same OSM way (the street the part lies
-// on), the relation inherits that way's direction (see
-// specs/map-editing/relation-parent-direction/spec.md); any other parent
-// mix leaves direction to the placement order.
-const batchParentWay = computed<[number, number][] | null>(() => {
+// The batch's distinct parent identity keys (see nodeKey): one entry per
+// different parent among the placed nodes, undefined for a parentless
+// node. Null outside the active batch.
+const batchParentKeys = computed<(string | undefined)[] | null>(() => {
   if (!createMode.value && !creating.value) {
     return null
   }
@@ -429,11 +478,42 @@ const batchParentWay = computed<[number, number][] | null>(() => {
     const parents = (node as UserNode).parents
     return parents?.[0] ? nodeKey(parents[0]) : undefined
   })
-  const [shared] = [...new Set(keys)]
-  if (shared === undefined || shared === null || !shared.startsWith('OSM:')) {
+  return [...new Set(keys)]
+})
+
+// The one parent way whose direction the new relation adopts: when every
+// node of the batch belongs to the same single OSM way (the street the part
+// lies on), the relation inherits that way's direction (see
+// specs/map-editing/relation-parent-direction/spec.md); any other parent
+// mix leaves direction to the placement order.
+const batchParentWay = computed<[number, number][] | null>(() => {
+  const keys = batchParentKeys.value
+  if (keys === null || keys.length !== 1) {
+    return null
+  }
+  const [shared] = keys
+  if (shared === undefined || !shared.startsWith('OSM:')) {
     return null
   }
   return osmData.lineStringById.get(shared.slice('OSM:'.length)) ?? null
+})
+
+// The continuous street line the preview follows: the batch's OSM way
+// parents chained into one line — a street is regularly split into several
+// OSM ways at intersections, and the preview follows it across those
+// section boundaries (see chainWays). Null when the parents are not all
+// OSM ways, their geometry is missing, or they do not connect into one
+// line.
+const batchStreetLine = computed<[number, number][] | null>(() => {
+  const keys = batchParentKeys.value
+  if (keys === null || keys.some(key => !key?.startsWith('OSM:'))) {
+    return null
+  }
+  const ways = keys.map(key => osmData.lineStringById.get(key!.slice('OSM:'.length)))
+  if (ways.some(way => way === undefined)) {
+    return null
+  }
+  return chainWays(ways as [number, number][][]) ?? null
 })
 
 // Ordered batch nodes: along the parent way when its direction applies,
@@ -458,8 +538,12 @@ function renderNodeGroups(): void {
   nodeGroupLayer?.render(nodeGroups.groups, relationPreviewPoints.value, {
     selectedGroupId: selectedGroupId.value,
     onSelect: areasInteractive.value ? onSelectGroup : undefined,
-    showArrows: settings.wayDirection,
     previewShowsDirection: batchParentWay.value !== null,
+    // Relation lines follow their parent street's own geometry: the saved
+    // relations chain their OSM way parents, the collected preview uses the
+    // batch's chained street line.
+    wayGeometry: (providerNodeId) => osmData.lineStringById.get(providerNodeId),
+    ...(batchStreetLine.value !== null ? { previewWay: batchStreetLine.value } : {}),
   })
 }
 
@@ -467,7 +551,7 @@ function renderNodeGroups(): void {
 // the user-node markers, and the pending and routing layers last, so they are
 // drawn (and hit-tested) in that order on the shared canvas renderer.
 function renderLayers(): void {
-  osmFeatureLayer?.render({ showArrows: settings.wayDirection })
+  osmFeatureLayer?.render()
   renderNodeGroups()
   userNodeLayer?.render(visibleUserNodes.value)
   pendingNodeLayer?.render(pendingNodes.value)
@@ -494,13 +578,6 @@ watch(
 watch(
   [selectedGroupId, areasInteractive],
   () => renderNodeGroups(),
-)
-
-// Turning the way-direction arrows on or off in the profile settings takes
-// effect on the map immediately.
-watch(
-  () => settings.wayDirection,
-  () => renderLayers(),
 )
 
 watch(
@@ -649,7 +726,7 @@ onBeforeUnmount(() => {
     <Button
       class="observation-primary-action"
       :label="t('map.create.confirm')"
-      @click="batchAccepted = true"
+      @click="acceptBatch"
     />
   </div>
   <!-- Routing is browsing, not editing: available to every visitor. -->

@@ -115,10 +115,6 @@ export default {
         en: 'Englisch',
         de: 'Deutsch',
       },
-      wayDirection: {
-        label: 'Richtungspfeile',
-        hint: 'Zeigt die Richtung des ausgewählten Weges oder Straßenteils. Wird sofort auf die Karte angewendet.',
-      },
     },
     tagPriorities: {
       title: 'Tag-Prioritäten',
