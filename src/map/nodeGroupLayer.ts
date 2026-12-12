@@ -1,7 +1,6 @@
 import * as L from 'leaflet'
 import type { NodeGroup } from '../stores/nodeGroups'
 import { waySliceBetween } from '../lib/parentDirection'
-import { chainWays } from '../lib/wayChain'
 import { drawDirectionArrows } from './directionArrows'
 
 export interface GroupPreviewPoint {
@@ -43,11 +42,14 @@ export interface NodeGroupRenderOptions {
   // (see specs/map-editing/relation-parent-direction/spec.md). A preview
   // without a direction stays arrowless.
   previewShowsDirection?: boolean
-  // Resolves an OSM way's LineString geometry by its provider node id, so
-  // relation lines whose members' parents are OSM ways follow the street's
-  // own geometry — chained across section boundaries — instead of straight
-  // chords between the members.
-  wayGeometry?: (providerNodeId: string) => [number, number][] | undefined
+  // Resolves a relation's OSM way parents into their one continuous street
+  // line — chained at shared endpoints and through the street's own
+  // intermediate sections (see chainStreetWays) — so relation lines whose
+  // members' parents are OSM ways follow the street's geometry — across
+  // section boundaries — instead of straight chords between the members.
+  // Undefined when the parents are not all OSM ways or do not form one
+  // street; the member line keeps its chord fallback.
+  streetLine?: (providerNodeIds: string[]) => [number, number][] | undefined
   // The continuous street line the collected preview belongs to (its OSM
   // way parent, or the chained parents when the batch spans several
   // sections of one street): the dashed preview line then follows the
@@ -86,13 +88,13 @@ export class NodeGroupLayer {
     this.layer?.remove()
     this.layer = L.layerGroup().addTo(this.map)
 
-    const { onSelect, selectedGroupId, wayGeometry } = options
+    const { onSelect, selectedGroupId, streetLine } = options
     for (const group of groups) {
       const selected = selectedGroupId === group.id
       const color = group.approved ? APPROVED_COLOR : PENDING_COLOR
       // A point observation (a single member) has no member line: it renders
       // as a marker at its anchor instead, colored like a relation line.
-      const positions = memberPositions(group, wayGeometry)
+      const positions = memberPositions(group, streetLine)
       if (!positions && group.members.length === 1) {
         const [member] = group.members
         if (!Number.isFinite(member.latitude) || !Number.isFinite(member.longitude)) {
@@ -162,22 +164,22 @@ export class NodeGroupLayer {
 
 // The relation's member line in Leaflet's [lat, lon] order, or undefined
 // when the members cannot form a line. When the members' parents are all
-// OSM ways, the line is that street's own geometry over the members' range —
-// the ways chained into one continuous line when the street is split into
-// several sections (see chainWays) — following the street exactly instead
-// of cutting straight chords between the members (see waySliceBetween);
-// anything else (a non-way parent, the geometry missing, or ways that do
-// not connect) keeps the line through the ordered members.
+// OSM ways of one continuous street, the line is that street's own geometry
+// over the members' range — following the street exactly, across section
+// boundaries and crossroads — instead of cutting straight chords between
+// the members (see waySliceBetween); anything else (a non-way parent, the
+// street not resolving, or ways that do not connect) keeps the line
+// through the ordered members.
 function memberPositions(
   group: NodeGroup,
-  wayGeometry: ((providerNodeId: string) => [number, number][] | undefined) | undefined,
+  streetLine: ((providerNodeIds: string[]) => [number, number][] | undefined) | undefined,
 ): L.LatLngTuple[] | undefined {
   const members = group.members
     .filter((member) => Number.isFinite(member.latitude) && Number.isFinite(member.longitude))
   if (members.length < 2) {
     return undefined
   }
-  const street = groupStreet(group, wayGeometry)
+  const street = groupStreet(group, streetLine)
   if (street !== undefined) {
     const slice = waySliceBetween(members, street)
     if (slice !== undefined) {
@@ -187,29 +189,25 @@ function memberPositions(
   return members.map((member): L.LatLngTuple => [member.latitude, member.longitude])
 }
 
-// The group's street line: its members' parent ways, when every parent is
-// an OSM way with loaded LineString geometry, chained into one continuous
-// line. Undefined when a parent is not an OSM way, its geometry is missing,
-// or the ways do not connect unambiguously.
+// The group's street line: its members' parent ways resolved into one
+// continuous line by the caller's street resolver. Undefined when a
+// parent is not an OSM way or the street does not resolve.
 function groupStreet(
   group: NodeGroup,
-  wayGeometry: ((providerNodeId: string) => [number, number][] | undefined) | undefined,
+  streetLine: ((providerNodeIds: string[]) => [number, number][] | undefined) | undefined,
 ): [number, number][] | undefined {
-  if (wayGeometry === undefined || (group.parents ?? []).length === 0) {
+  const parents = group.parents ?? []
+  if (streetLine === undefined || parents.length === 0) {
     return undefined
   }
-  const wayIds: string[] = []
-  for (const parent of group.parents ?? []) {
+  const providerNodeIds: string[] = []
+  for (const parent of parents) {
     if (parent.provider !== 'OSM') {
       return undefined
     }
-    if (!wayIds.includes(parent.providerNodeId)) {
-      wayIds.push(parent.providerNodeId)
+    if (!providerNodeIds.includes(parent.providerNodeId)) {
+      providerNodeIds.push(parent.providerNodeId)
     }
   }
-  const ways = wayIds.map(id => wayGeometry(id))
-  if (ways.some(way => way === undefined || way.length < 2)) {
-    return undefined
-  }
-  return chainWays(ways as [number, number][][])
+  return streetLine(providerNodeIds)
 }

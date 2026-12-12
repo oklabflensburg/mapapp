@@ -21,6 +21,32 @@ export const useOsmDataStore = defineStore('osmData', () => {
     }
     return lines
   })
+  // Line feature ids by endpoint coordinate ("lon,lat"): the junction pool
+  // the street chaining walks through when it bridges parent ways over
+  // sections without placed members (see chainStreetWays).
+  const lineWaysByEndpoint = computed(() => {
+    const byEndpoint = new Map<string, string[]>()
+    for (const indexed of data.value?.features ?? []) {
+      const id = indexed.feature.id
+      if (id === undefined || id === null || indexed.feature.geometry.type !== 'LineString') {
+        continue
+      }
+      const coordinates = indexed.feature.geometry.coordinates as [number, number][]
+      for (const endpoint of [coordinates[0], coordinates[coordinates.length - 1]]) {
+        if (endpoint === undefined) {
+          continue
+        }
+        const key = `${endpoint[0]},${endpoint[1]}`
+        const ways = byEndpoint.get(key)
+        if (ways === undefined) {
+          byEndpoint.set(key, [String(id)])
+        } else if (!ways.includes(String(id))) {
+          ways.push(String(id))
+        }
+      }
+    }
+    return byEndpoint
+  })
   let request: Promise<OsmData | undefined> | undefined
 
   function load(): Promise<OsmData | undefined> {
@@ -37,5 +63,5 @@ export const useOsmDataStore = defineStore('osmData', () => {
     return request
   }
 
-  return { data, tagsById, lineStringById, loading, loadFailed, load }
+  return { data, tagsById, lineStringById, lineWaysByEndpoint, loading, loadFailed, load }
 })

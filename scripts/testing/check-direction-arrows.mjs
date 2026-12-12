@@ -48,6 +48,12 @@ const BEND = { latLeg: 54.795, latNorth: 54.797, lonWest: 9.436, lonCorner: 9.44
 // places one node on each way, so the batch has two parent ways that chain
 // into the one street.
 const SPLIT = { lat: 54.805, lonWest: 9.43, lonCorner: 9.4375, latNorth: 54.8065 }
+// One street split into three ways — the west part, the short crossroad
+// section (Cross Street crosses its junctions), and the continuation
+// running diagonally north-east — so its two outer ways share no endpoint.
+// The bridge scenario places nodes on the outer ways only: the chaining
+// must bridge over the memberless crossroad section.
+const BRIDGE = { lat: 54.8025, lonWest: 9.43, lonCross1: 9.436, lonCross2: 9.439, latNorth: 54.8055, lonEast: 9.445, latCrossSouth: 54.8005, latCrossNorth: 54.8045 }
 
 // The relation-mode preview is placed roughly north-west of the screen center
 // where no fixture renders.
@@ -116,6 +122,42 @@ const fixture = () => ({
       geometry: {
         type: 'LineString',
         coordinates: [[SPLIT.lonCorner, SPLIT.lat], [SPLIT.lonCorner, SPLIT.latNorth]],
+      },
+    },
+    {
+      type: 'Feature',
+      id: 'w-bridge-a',
+      properties: { name: 'Bridge Street', highway: 'residential' },
+      geometry: {
+        type: 'LineString',
+        coordinates: [[BRIDGE.lonWest, BRIDGE.lat], [BRIDGE.lonCross1, BRIDGE.lat]],
+      },
+    },
+    {
+      type: 'Feature',
+      id: 'w-bridge-m',
+      properties: { name: 'Bridge Street', highway: 'residential' },
+      geometry: {
+        type: 'LineString',
+        coordinates: [[BRIDGE.lonCross1, BRIDGE.lat], [BRIDGE.lonCross2, BRIDGE.lat]],
+      },
+    },
+    {
+      type: 'Feature',
+      id: 'w-bridge-b',
+      properties: { name: 'Bridge Street', highway: 'residential' },
+      geometry: {
+        type: 'LineString',
+        coordinates: [[BRIDGE.lonCross2, BRIDGE.lat], [BRIDGE.lonEast, BRIDGE.latNorth]],
+      },
+    },
+    {
+      type: 'Feature',
+      id: 'w-cross-1',
+      properties: { name: 'Cross Street', highway: 'residential' },
+      geometry: {
+        type: 'LineString',
+        coordinates: [[BRIDGE.lonCross1, BRIDGE.latCrossSouth], [BRIDGE.lonCross1, BRIDGE.latCrossNorth]],
       },
     },
   ],
@@ -430,6 +472,37 @@ try {
   await page.mouse.click(splitNorth.x, splitNorth.y)
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect.poll(() => hasAmber(splitLegMid.x, splitLegMid.y)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(add).toHaveAttribute('aria-pressed', 'false')
+
+  // Two parts of one street that the chaining only joins through its short
+  // crossroad section — no node is placed there, so the parts share no
+  // endpoint — must still be accepted: the preview bridges over the
+  // section, following the street around the crossroad instead of the
+  // chord, with arrowheads along the inherited direction. A click on the
+  // crossing street itself is still rejected.
+  const bridgeWest = screenPos(9.4325, BRIDGE.lat)
+  const bridgeDiagonal = screenPos(9.442, 54.804)
+  await add.click()
+  await page.mouse.click(bridgeWest.x, bridgeWest.y)
+  await page.mouse.click(bridgeDiagonal.x, bridgeDiagonal.y)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const bridgeSectionMid = screenPos((BRIDGE.lonCross1 + BRIDGE.lonCross2) / 2, BRIDGE.lat)
+  await expect.poll(() => hasAmber(bridgeSectionMid.x, bridgeSectionMid.y)).toBe(true)
+  const bridgeChordMid = {
+    x: (bridgeWest.x + bridgeDiagonal.x) / 2,
+    y: (bridgeWest.y + bridgeDiagonal.y) / 2,
+  }
+  assert.equal(await hasAmber(bridgeChordMid.x, bridgeChordMid.y, 4), false,
+    'bridged preview follows the street around the crossroad, not the chord')
+  // The slice from the western to the diagonal node is ~122 px long, so the
+  // single arrowhead sits at its midpoint, ~61 px along — on the bridged
+  // crossroad section, still horizontal, pointing east.
+  await assertHorizontalArrowDirection(bridgeWest.x + 61, bridgeWest.y, true)
+  const crossStreet = screenPos(BRIDGE.lonCross1, 54.8035)
+  await page.mouse.click(crossStreet.x, crossStreet.y)
+  await expect(page.getByRole('alert'))
+    .toHaveText('All marked points must lie on one continuous street.')
   await page.keyboard.press('Escape')
   await expect(add).toHaveAttribute('aria-pressed', 'false')
 

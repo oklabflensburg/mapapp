@@ -27,7 +27,7 @@ import { PendingNodeLayer } from '../map/pendingNodeLayer'
 import type { NodeCreationInput } from '../map/nodeCreation'
 import { crossSectionTags } from '../lib/crossSection'
 import { orderByWayDirection } from '../lib/parentDirection'
-import { chainWays } from '../lib/wayChain'
+import { chainStreetWays } from '../lib/wayChain'
 import { RoutingLayer } from '../map/routingLayer'
 import { useRoutingStore } from '../stores/routing'
 import { locateUser, type LocationLayers, type MapStatus } from '../map/geolocation'
@@ -266,27 +266,55 @@ function placePendingNode(click: L.LatLng, target?: NodeEditTarget): void {
 
 // Whether a placement with the given parent still chains with the parent
 // ways already in the batch: the batch's OSM way parents must join into one
-// continuous street line (see chainWays). False exactly when the placement
-// would add a second way of a different direction — another street, ways
-// that do not connect, or an ambiguous junction. Parents without a direction
-// (no parent, an OSM point node, a local node) never conflict; the ways are
-// ordered by their ids like in batchStreetLine, so the verdict does not
-// depend on the placement order either.
+// continuous street line (see chainStreetWays). False exactly when the
+// placement would add a second way of a different direction — another
+// street, or ways that do not connect into one line. Parents without a
+// direction (no parent, an OSM point node, a local node) never conflict.
 function placementChainsWithBatch(parentKeyValue: string | undefined): boolean {
   const keys = new Set<string | undefined>([parentKeyValue])
   for (const node of [...savedBatchNodes.value, ...pendingNodes.value]) {
     keys.add(nodeParentKey(node))
   }
-  const ways = [...keys]
+  if (countWayParents(keys) < 2) {
+    return true
+  }
+  return streetLineFor(keys) !== null
+}
+
+// The continuous parent street line over the given parent identity keys
+// (see nodeKey): the OSM way parents joined into one line — directly at
+// shared endpoints, or through the street's own intermediate sections at
+// crossroads the editor placed no node on (see chainStreetWays) — or null
+// when they do not form one street. The ways are ordered by their ids
+// before chaining, so the line — and with it the inherited direction — is
+// the same whatever order the nodes were placed in.
+function streetLineFor(keys: Iterable<string | undefined>): [number, number][] | null {
+  const wayIds = [...keys]
     .filter((key): key is string =>
       key !== undefined && key.startsWith('OSM:')
       && osmData.lineStringById.has(key.slice('OSM:'.length)))
-    .sort()
-    .map(key => osmData.lineStringById.get(key.slice('OSM:'.length))!)
-  if (ways.length < 2) {
-    return true
+    .map(key => key.slice('OSM:'.length))
+  if (wayIds.length === 0) {
+    return null
   }
-  return chainWays(ways) !== undefined
+  return chainStreetWays({
+    parentIds: wayIds,
+    geometryOf: id => osmData.lineStringById.get(id),
+    nameOf: id => osmData.tagsById?.get(id)?.name ?? null,
+    waysAt: endpoint => osmData.lineWaysByEndpoint.get(`${endpoint[0]},${endpoint[1]}`) ?? [],
+  }) ?? null
+}
+
+// How many of the keys are OSM way parents.
+function countWayParents(keys: Iterable<string | undefined>): number {
+  let count = 0
+  for (const key of keys) {
+    if (key !== undefined && key.startsWith('OSM:')
+      && osmData.lineStringById.has(key.slice('OSM:'.length))) {
+      count += 1
+    }
+  }
+  return count
 }
 
 // The dialog name overrides any name tag on the node or relation; the other
@@ -524,12 +552,11 @@ const batchParentKeys = computed<(string | undefined)[] | null>(() => {
 
 // The continuous parent street whose direction the new relation adopts: the
 // batch's OSM way parents chained into one line — a single way, or a street
-// regularly split into several OSM ways at intersections, joined at their
-// shared section boundaries (see chainWays). The relation inherits that
-// street's direction (see specs/map-editing/relation-parent-direction/
-// spec.md); the ways are ordered by their ids before chaining, so the chain —
-// and with it the inherited direction — is the same whatever order the nodes
-// were placed in. Null when the parents are not all OSM ways, their geometry
+// regularly split into several OSM ways at intersections, joined at shared
+// endpoints or through the street's own intermediate sections at crossroads
+// the editor placed no node on (see streetLineFor). The relation inherits
+// that street's direction (see specs/map-editing/relation-parent-direction/
+// spec.md). Null when the parents are not all OSM ways, their geometry
 // is missing, or they do not connect into one line: any other parent mix
 // leaves direction to the placement order.
 const batchStreetLine = computed<[number, number][] | null>(() => {
@@ -537,12 +564,7 @@ const batchStreetLine = computed<[number, number][] | null>(() => {
   if (keys === null || keys.some(key => !key?.startsWith('OSM:'))) {
     return null
   }
-  const ways = [...keys].sort()
-    .map(key => osmData.lineStringById.get(key!.slice('OSM:'.length)))
-  if (ways.some(way => way === undefined)) {
-    return null
-  }
-  return chainWays(ways as [number, number][][]) ?? null
+  return streetLineFor(keys)
 })
 
 // Ordered batch nodes: along the parent street when its direction applies,
@@ -569,9 +591,9 @@ function renderNodeGroups(): void {
     onSelect: areasInteractive.value ? onSelectGroup : undefined,
     previewShowsDirection: batchStreetLine.value !== null,
     // Relation lines follow their parent street's own geometry: the saved
-    // relations chain their OSM way parents, the collected preview uses the
-    // batch's chained street line.
-    wayGeometry: (providerNodeId) => osmData.lineStringById.get(providerNodeId),
+    // relations chain their OSM way parents — through the street's
+    // intermediate sections like the collected preview — into one line.
+    streetLine: (providerNodeIds) => streetLineFor(providerNodeIds.map(id => `OSM:${id}`)) ?? undefined,
     ...(batchStreetLine.value !== null ? { previewWay: batchStreetLine.value } : {}),
   })
 }
