@@ -34,6 +34,10 @@ const tagPriorityOptions = computed(() =>
   ),
 )
 
+// The selectable values of an aspect preference, e.g. the width thresholds;
+// shown as a second select only when there is a real choice to make.
+const valueOptions = (tag: string) => settings.preferenceValueOptions[tag] ?? []
+
 function back(): void {
   router.push({ name: 'home' })
 }
@@ -103,10 +107,27 @@ onMounted(() => {
       <h2 class="card-title">{{ t('profile.tagPriorities.title') }}</h2>
       <p class="hint">{{ t('profile.tagPriorities.hint') }}</p>
 
-      <div v-for="tag in settings.prioritizableTags" :key="tag" class="setting">
+      <!-- Label, value choice and level share one row: the value select is
+           the "breiter als 80 cm" kind of choice, the level select the
+           meiden/bevorzugen one. -->
+      <div v-for="tag in settings.prioritizableTags" :key="tag" class="setting setting-row">
         <label :for="`setting-tag-priority-${tag}`">{{ tagKeyLabels.labels[tag] ?? settings.preferenceLabels[tag] ?? tagKeyLabels.label(tag) }}</label>
+        <!-- Until a value is picked, the preference matches all its
+             configured values (see StreetPartAspects::routingAreas). -->
+        <Select
+          v-if="valueOptions(tag).length > 1"
+          size="small"
+          :model-value="settings.preferenceValues[tag]"
+          :options="valueOptions(tag)"
+          option-label="label"
+          option-value="value"
+          :placeholder="t('profile.tagPriorities.allValues')"
+          :aria-label="t('profile.tagPriorities.valueLabel')"
+          @update:model-value="settings.setPreferenceValue(tag, $event as string)"
+        />
         <Select
           :id="`setting-tag-priority-${tag}`"
+          size="small"
           :model-value="settings.tagPriorities[tag] ?? 'neutral'"
           :options="tagPriorityOptions"
           option-label="label"
@@ -114,6 +135,10 @@ onMounted(() => {
           @update:model-value="settings.setTagPriority(tag, $event as TagPriority)"
         />
       </div>
+
+      <p v-if="settings.preferenceTagsFailed" role="alert" class="hint">
+        {{ t('profile.tagPriorities.loadFailed') }}
+      </p>
     </section>
   </main>
 </template>
@@ -203,12 +228,33 @@ onMounted(() => {
   font-weight: 600;
 }
 
-/* A switch sits on the same row as its label instead of below it. */
+/* Label, value choice and level share one row instead of stacking; the
+   compact (small) selects stay at one line of text high, shrink instead of
+   wrapping and truncate their text when narrow. */
 .setting-row {
   display: flex;
+  flex-direction: row; /* .setting is a column; the row overrides it. */
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
+}
+
+.setting-row > label {
+  flex: 0 1 auto;
+  margin-right: auto;
+}
+
+.setting.setting-row .p-select {
+  flex: 1 1 5.5rem;
+  width: auto;
+  min-width: 0;
+}
+
+.setting-row :deep(.p-select-label) {
+  padding-block: 0.25rem;
+}
+
+.setting .p-select {
+  width: min(100%, 16rem);
 }
 
 .setting .p-select {

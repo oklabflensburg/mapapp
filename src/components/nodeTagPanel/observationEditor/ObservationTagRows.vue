@@ -3,9 +3,9 @@ import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
-import { useTagKeyLabelsStore } from '../stores/tagKeyLabels'
-import { useTagTranslations } from '../composables/useTagTranslations'
-import type { TagRow } from '../lib/tagDrafts'
+import { useTagKeyLabelsStore } from '../../../stores/tagKeyLabels'
+import { useTagTranslations } from '../../../composables/useTagTranslations'
+import type { TagRow } from '../../../lib/tagDrafts'
 
 // Editable observation rows. Node and creation rows carry translation
 // proposals (translated text above the raw identifier, with a slug generated

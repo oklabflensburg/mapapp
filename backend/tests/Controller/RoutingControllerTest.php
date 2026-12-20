@@ -272,6 +272,94 @@ final class RoutingControllerTest extends WebTestCase
         }
     }
 
+    public function testRouteAppliesTheUsersSelectedAspectValue(): void
+    {
+        $client = static::createClient();
+        // The mocked GraphHopper must survive the observation request that
+        // precedes the route requests.
+        $client->disableReboot();
+        $editor = $this->createUser('route-aspect-editor@example.test', ['editor']);
+        $client->loginUser($editor);
+
+        // One approved sidewalk width observation, recorded as "<80".
+        $client->jsonRequest('POST', '/api/node-groups', ['members' => [
+            ['providerNodeId' => 'n-aspect-value-1', 'latitude' => 54.791, 'longitude' => 9.437],
+            ['providerNodeId' => 'n-aspect-value-2', 'latitude' => 54.792, 'longitude' => 9.438],
+        ], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '<80']]]);
+        self::assertResponseIsSuccessful();
+        $group = json_decode((string) $client->getResponse()->getContent(), true);
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $nodeGroup = $entityManager->find(\App\Entity\NodeGroup::class, $group['id']);
+        foreach ($nodeGroup->getGroupTags() as $entry) {
+            $entry->setApproved(true);
+        }
+        $entityManager->flush();
+
+        try {
+            $user = $this->createUser('route-aspect-value@example.test', []);
+            $client->loginUser($user);
+            $manager = static::getContainer()->get(TagPriorityManager::class);
+
+            $requests = [];
+            static::getContainer()->set('http_client', new MockHttpClient(
+                function (string $method, string $url, array $options) use (&$requests): MockResponse {
+                    $requests[] = ['method' => $method, 'body' => $options['body'] ?? null];
+
+                    return new MockResponse((string) json_encode([
+                        'paths' => [
+                            [
+                                'distance' => 1234.56,
+                                'time' => 900000,
+                                'points' => ['coordinates' => [[9.43, 54.79], [9.44, 54.80]]],
+                            ],
+                        ],
+                    ]));
+                },
+            ));
+
+            // Avoiding sidewalks narrower than 1.5 m also avoids the part
+            // observed as "<80": the threshold covers every smaller token.
+            $manager->save($user, new SaveTagPrioritiesRequest(['aspect.sidewalk-wide' => 'avoid'], ['aspect.sidewalk-wide' => '<150']));
+            $client->request('GET', '/api/route?fromLat=54.791&fromLon=9.437&toLat=54.801&toLon=9.447');
+            self::assertResponseIsSuccessful();
+            self::assertSame('POST', $requests[0]['method']);
+            $body = json_decode((string) $requests[0]['body'], true);
+            self::assertSame(
+                [['if' => 'in_tag_aspect_sidewalk_wide_1', 'multiply_by' => '0.1']],
+                $body['custom_model']['priority'],
+            );
+            self::assertSame('tag_aspect_sidewalk_wide_1', $body['custom_model']['areas']['features'][0]['id']);
+
+            // Preferring instead penalizes everything outside the matched
+            // corridor.
+            $manager->save($user, new SaveTagPrioritiesRequest(['aspect.sidewalk-wide' => 'prefer'], ['aspect.sidewalk-wide' => '<100']));
+            $client->request('GET', '/api/route?fromLat=54.791&fromLon=9.437&toLat=54.801&toLon=9.447');
+            self::assertResponseIsSuccessful();
+            self::assertSame('POST', $requests[1]['method']);
+            $body = json_decode((string) $requests[1]['body'], true);
+            self::assertSame(
+                [['if' => '!in_tag_aspect_sidewalk_wide_1', 'multiply_by' => '0.8']],
+                $body['custom_model']['priority'],
+            );
+        } finally {
+            $entityManager = static::getContainer()->get('doctrine')->getManager();
+            if (!$entityManager->isOpen()) {
+                $entityManager = static::getContainer()->get('doctrine')->resetManager();
+            }
+            $nodeGroup = $entityManager->find(\App\Entity\NodeGroup::class, $group['id']);
+            if ($nodeGroup !== null) {
+                $entityManager->remove($nodeGroup);
+            }
+            $entityManager->flush();
+            foreach ($group['members'] as $member) {
+                if ($node = $entityManager->find(Node::class, $member['id'])) {
+                    $entityManager->remove($node);
+                }
+            }
+            $entityManager->flush();
+        }
+    }
+
     private function removeTaggedNode(string $tag): void
     {
         $entityManager = static::getContainer()->get('doctrine')->getManager();

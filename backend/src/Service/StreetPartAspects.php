@@ -110,11 +110,93 @@ final class StreetPartAspects
         return array_column($this->definitions->read()['preferences'], 'label', 'key');
     }
 
-    public function routingAreas(array $keys): array
+    /**
+     * The selectable values per aspect preference, as preference key => list
+     * of {value, label} entries, in the order the catalog lists them (the
+     * order the value-selection semantics rely on, see routingAreas()).
+     * Labels come from the attribute's value labels; a token without one
+     * labels itself.
+     *
+     * @return array<string, list<array{value: string, label: string}>>
+     */
+    public function preferenceValueOptions(): array
+    {
+        $options = [];
+        foreach ($this->definitions->read()['preferences'] as $preference) {
+            $attribute = null;
+            foreach ($this->catalog() as $type) {
+                if ($type['name'] !== $preference['type']) {
+                    continue;
+                }
+                foreach ($type['attributes'] as $candidate) {
+                    if ($candidate['key'] === $preference['aspect']) {
+                        $attribute = $candidate;
+                    }
+                }
+            }
+            if ($attribute === null) {
+                continue;
+            }
+            $labels = $attribute['labels'] ?? [];
+            $entries = [];
+            foreach ($preference['values'] as $value) {
+                $entries[] = ['value' => $value, 'label' => $labels[$value] ?? $value];
+            }
+            $options[$preference['key']] = $entries;
+        }
+
+        return $options;
+    }
+
+    /**
+     * The values a preference predicate effectively matches: without a user
+     * selection every configured value. With one, a range attribute matches
+     * every token the selection guarantees: a "<150" threshold (narrower
+     * than 1.5 m) covers itself and every token before it, a ">150"
+     * threshold (wider than 1.5 m) itself and every token after it; an enum
+     * attribute matches only the chosen value. A selection outside the
+     * preference's values is ignored.
+     *
+     * @param array{key: string, label: string, type: string, aspect: string, values: list<string>, match: string} $preference
+     *
+     * @return list<string>
+     */
+    private static function effectiveValues(array $preference, ?string $kind, ?string $selected): array
+    {
+        $values = $preference['values'];
+        if ($selected === null || !\in_array($selected, $values, true)) {
+            return $values;
+        }
+        $index = array_search($selected, $values, true);
+
+        if ($kind === 'range') {
+            return str_starts_with($selected, '<')
+                ? \array_slice($values, 0, $index + 1)
+                : \array_slice($values, $index);
+        }
+
+        return [$selected];
+    }
+
+    /**
+     * @param list<string> $keys
+     *        preference keys to build areas for
+     * @param array<string, string> $selectedValues
+     *        preference key => the value the user selected for it, as stored
+     *        by TagPriorityManager::getValues(); a preference without a
+     *        selection uses all its configured values
+     */
+    public function routingAreas(array $keys, array $selectedValues = []): array
     {
         $preferences = array_filter($this->definitions->read()['preferences'], static fn ($p) => in_array($p['key'], $keys, true));
         if (!$preferences) {
             return [];
+        }
+        $kinds = [];
+        foreach ($this->catalog() as $type) {
+            foreach ($type['attributes'] as $attribute) {
+                $kinds[$type['name']][$attribute['key']] = $attribute['kind'];
+            }
         }
 
         // Approved structured tags per observation relation: each relation
@@ -142,6 +224,7 @@ final class StreetPartAspects
         }
 
         foreach ($preferences as $preference) {
+            $values = self::effectiveValues($preference, $kinds[$preference['type']][$preference['aspect']] ?? null, $selectedValues[$preference['key']] ?? null);
             foreach ($groups as $id => $group) {
                 if (!isset($typesByGroup[$id][$preference['type']])) {
                     // A part without any element of the type is unaffected:
@@ -151,8 +234,8 @@ final class StreetPartAspects
                 }
                 $observed = $valuesByGroup[$id][$preference['type']][$preference['aspect']] ?? [];
                 $matches = $preference['match'] === 'any_element'
-                    ? array_intersect(array_keys($observed), $preference['values']) !== []
-                    : array_diff(array_keys($observed), $preference['values']) === [];
+                    ? array_intersect(array_keys($observed), $values) !== []
+                    : array_diff(array_keys($observed), $values) === [];
                 if (!$matches) {
                     continue;
                 }
@@ -164,7 +247,7 @@ final class StreetPartAspects
                 // same range. Unobserved aspects never clip (unknown values
                 // are not alternatives).
                 $exclusions = $preference['match'] === 'no_alternative'
-                    ? $this->alternativeLines($id, $preference, $groups, $sidesByGroup, $valuesByGroup)
+                    ? $this->alternativeLines($id, $preference, $values, $groups, $sidesByGroup, $valuesByGroup)
                     : [];
                 $geometry = $this->area->areaGeometry($this->memberPoints($group), $exclusions);
                 if ($geometry) {
@@ -178,12 +261,14 @@ final class StreetPartAspects
 
     /**
      * The member lines of the relations observing an alternative to the
-     * preference's values: the same type with an approved value for the
+     * given values: the same type with an approved value for the
      * aspect outside the values, on a side the matched relation does not
      * carry any element of the type on itself (another element of the
      * section). An observation of a side the matched relation also observes
      * is the same element, i.e. a competing observation, never an
      * alternative.
+     *
+     * @param list<string> $values the effective values of the preference
      *
      * @param array<int, NodeGroup> $groups
      * @param array<int, array<string, array<string, bool>>> $sidesByGroup
@@ -193,14 +278,14 @@ final class StreetPartAspects
      *
      * @return list<list<array{latitude: float, longitude: float}>>
      */
-    private function alternativeLines(int $matchingId, array $preference, array $groups, array $sidesByGroup, array $valuesByGroup): array
+    private function alternativeLines(int $matchingId, array $preference, array $values, array $groups, array $sidesByGroup, array $valuesByGroup): array
     {
         $ownSides = $sidesByGroup[$matchingId][$preference['type']] ?? [];
 
         $lines = [];
         foreach ($groups as $id => $group) {
             foreach ($valuesByGroup[$id][$preference['type']][$preference['aspect']] ?? [] as $value => $sides) {
-                if (!\in_array($value, $preference['values'], true) && array_diff_key($sides, $ownSides) !== []) {
+                if (!\in_array($value, $values, true) && array_diff_key($sides, $ownSides) !== []) {
                     $lines[] = $this->memberPoints($group);
                     continue 2;
                 }

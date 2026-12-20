@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTagKeyLabelsStore } from '../stores/tagKeyLabels'
+import { useTagKeyLabelsStore } from '../../stores/tagKeyLabels'
 
 // A read-only key/value tag table; every tag surface of the editor uses it,
 // from raw OSM tags to approved custom tags. Keys and values show their

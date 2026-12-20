@@ -10,6 +10,7 @@ export type TagPriority = 'neutral' | 'avoid' | 'try_to_avoid' | 'prefer' | 'str
 
 const LOCALE_KEY = 'accessapp.settings.locale'
 const TAG_PRIORITIES_KEY = 'accessapp.settings.tagPriorities'
+const PREFERENCE_VALUES_KEY = 'accessapp.settings.preferenceValues'
 
 const TAG_PRIORITY_LEVELS: readonly TagPriority[] = [
   'neutral',
@@ -61,6 +62,30 @@ function readStoredTagPriorities(): Record<string, TagPriority> {
   }
 }
 
+// The value a user selected for an aspect preference, as a tag => value
+// map; only strings are kept, everything else is dropped. The value tokens
+// come from the backend, so they are not restricted here.
+function normalizePreferenceValues(input: unknown): Record<string, string> {
+  const values: Record<string, string> = {}
+  if (typeof input !== 'object' || input === null) {
+    return values
+  }
+  for (const [tag, value] of Object.entries(input)) {
+    if (typeof value === 'string' && value !== '') {
+      values[tag] = value
+    }
+  }
+  return values
+}
+
+function readStoredPreferenceValues(): Record<string, string> {
+  try {
+    return normalizePreferenceValues(JSON.parse(localStorage.getItem(PREFERENCE_VALUES_KEY) ?? '{}'))
+  } catch {
+    return {}
+  }
+}
+
 // Client-side settings from the profile page. They are persisted in
 // localStorage; tag priorities are additionally stored per user on the
 // backend when logged in. The tags offered as route preferences are managed
@@ -70,7 +95,14 @@ export const useSettingsStore = defineStore('settings', () => {
   const locale = ref<AppLocale>(readStored(LOCALE_KEY, 'en', ['en', 'de']))
   const prioritizableTags = ref<string[]>([])
   const preferenceLabels = ref<Record<string, string>>({})
+  // The selectable values per aspect preference, as tag => {value, label}
+  // entries in the backend's order (thresholds ascending).
+  const preferenceValueOptions = ref<Record<string, { value: string; label: string }[]>>({})
+  // Set when the backend list could not be fetched, e.g. because the
+  // aspect catalog is invalid; the profile page shows an error for it.
+  const preferenceTagsFailed = ref(false)
   const tagPriorities = ref<Record<string, TagPriority>>(readStoredTagPriorities())
+  const preferenceValues = ref<Record<string, string>>(readStoredPreferenceValues())
 
   // Apply the persisted locale on startup, before the first render.
   i18n.global.locale.value = locale.value
@@ -86,37 +118,69 @@ export const useSettingsStore = defineStore('settings', () => {
     writeStored(TAG_PRIORITIES_KEY, JSON.stringify(priorities))
   }
 
+  function applyPreferenceValues(values: Record<string, string>): void {
+    preferenceValues.value = values
+    writeStored(PREFERENCE_VALUES_KEY, JSON.stringify(values))
+  }
+
   // Replaces the tags offered as route preferences with the ones an admin
-  // exposed in the backend; a failed request keeps the current list.
+  // exposed in the backend. A failed request keeps the current list and
+  // raises preferenceTagsFailed so the profile page can show an error.
   async function loadRoutePreferenceTags(): Promise<void> {
+    preferenceTagsFailed.value = false
     try {
       const response = await fetch('/api/route-preference-tags')
       if (!response.ok) {
+        preferenceTagsFailed.value = true
         return
       }
-      const data = (await response.json()) as { tags?: unknown; labels?: Record<string, string> }
+      const data = (await response.json()) as {
+        tags?: unknown
+        labels?: Record<string, string>
+        valueOptions?: Record<string, { value: string; label: string }[]>
+      }
       if (Array.isArray(data.tags) && data.tags.every((tag) => typeof tag === 'string')) {
         prioritizableTags.value = data.tags as string[]
         preferenceLabels.value = data.labels ?? {}
+        preferenceValueOptions.value = data.valueOptions ?? {}
+      } else {
+        preferenceTagsFailed.value = true
       }
     } catch (error) {
+      preferenceTagsFailed.value = true
       console.warn('Failed to load route preference tags', error)
     }
   }
 
-  // Replaces the local tag priorities with the ones stored for the logged-in
-  // user; a failed request keeps the localStorage fallback.
+  // Replaces the local tag priorities (and selected aspect values) with the
+  // ones stored for the logged-in user; a failed request keeps the
+  // localStorage fallback.
   async function loadTagPriorities(): Promise<void> {
     try {
       const response = await fetch('/api/tag-priorities')
       if (!response.ok) {
         return
       }
-      const data = (await response.json()) as { priorities?: unknown }
+      const data = (await response.json()) as { priorities?: unknown; values?: unknown }
       applyTagPriorities(normalizeTagPriorities(data.priorities))
+      applyPreferenceValues(normalizePreferenceValues(data.values))
     } catch (error) {
       console.warn('Failed to load tag priorities', error)
     }
+  }
+
+  // Sends the current priorities and selected values; a failed request is
+  // logged, the local state keeps the selection so it is retried on the
+  // next save.
+  function persistTagPriorities(): void {
+    if (!useAuthStore().user) {
+      return
+    }
+    void fetch('/api/tag-priorities', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ priorities: tagPriorities.value, values: preferenceValues.value }),
+    }).catch((error) => console.warn('Failed to save tag priorities', error))
   }
 
   function setTagPriority(tag: string, value: TagPriority): void {
@@ -124,22 +188,28 @@ export const useSettingsStore = defineStore('settings', () => {
 
     // Persist the priorities for the logged-in user; anonymous visitors
     // keep the localStorage-only behavior.
-    if (useAuthStore().user) {
-      void fetch('/api/tag-priorities', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priorities: tagPriorities.value }),
-      }).catch((error) => console.warn('Failed to save tag priorities', error))
-    }
+    persistTagPriorities()
+  }
+
+  // Sets the value the user selected for an aspect preference, e.g. ">100"
+  // for a width threshold. Anonymous visitors keep the localStorage-only
+  // behavior like the priorities.
+  function setPreferenceValue(tag: string, value: string): void {
+    applyPreferenceValues({ ...preferenceValues.value, [tag]: value })
+    persistTagPriorities()
   }
 
   return {
     locale,
     prioritizableTags,
     preferenceLabels,
+    preferenceValueOptions,
+    preferenceTagsFailed,
     tagPriorities,
+    preferenceValues,
     setLocale,
     setTagPriority,
+    setPreferenceValue,
     loadRoutePreferenceTags,
     loadTagPriorities,
   }

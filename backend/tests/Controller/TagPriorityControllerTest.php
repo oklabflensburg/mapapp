@@ -36,19 +36,19 @@ final class TagPriorityControllerTest extends WebTestCase
         $client = static::createClient();
         $this->loginPlainUser($client, 'priorities@example.test');
 
-        $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['stairs' => 'try_to_avoid']]);
+        $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['stairs' => 'try_to_avoid'], 'values' => ['aspect.sidewalk-wide' => '<100']]);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['priorities' => ['stairs' => 'try_to_avoid', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral']], json_decode((string) $client->getResponse()->getContent(), true));
+        self::assertSame(['priorities' => ['stairs' => 'try_to_avoid', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral'], 'values' => ['aspect.sidewalk-wide' => '<100']], json_decode((string) $client->getResponse()->getContent(), true));
 
         $client->request('GET', '/api/tag-priorities');
         self::assertResponseIsSuccessful();
-        self::assertSame(['priorities' => ['stairs' => 'try_to_avoid', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral']], json_decode((string) $client->getResponse()->getContent(), true));
+        self::assertSame(['priorities' => ['stairs' => 'try_to_avoid', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral'], 'values' => ['aspect.sidewalk-wide' => '<100']], json_decode((string) $client->getResponse()->getContent(), true));
 
         // Saving again updates the stored priority instead of duplicating it.
-        $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['stairs' => 'strongly_prefer']]);
+        $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['stairs' => 'strongly_prefer'], 'values' => ['aspect.sidewalk-wide' => '<100']]);
         self::assertResponseIsSuccessful();
-        self::assertSame(['priorities' => ['stairs' => 'strongly_prefer', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral']], json_decode((string) $client->getResponse()->getContent(), true));
+        self::assertSame(['priorities' => ['stairs' => 'strongly_prefer', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral'], 'values' => ['aspect.sidewalk-wide' => '<100']], json_decode((string) $client->getResponse()->getContent(), true));
     }
 
     public function testNeutralPriorityIsTheDefaultAndRemovesStoredPreferences(): void
@@ -58,7 +58,7 @@ final class TagPriorityControllerTest extends WebTestCase
 
         $client->request('GET', '/api/tag-priorities');
         self::assertResponseIsSuccessful();
-        self::assertSame(['priorities' => ['stairs' => 'neutral', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral']], json_decode((string) $client->getResponse()->getContent(), true));
+        self::assertSame(['priorities' => ['stairs' => 'neutral', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral'], 'values' => []], json_decode((string) $client->getResponse()->getContent(), true));
 
         $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['stairs' => 'prefer']]);
         self::assertResponseIsSuccessful();
@@ -68,6 +68,42 @@ final class TagPriorityControllerTest extends WebTestCase
 
         $repository = static::getContainer()->get('doctrine')->getRepository(UserTagPriority::class);
         self::assertSame([], $repository->findAllForUser($user));
+    }
+
+    public function testSelectedValueSurvivesANeutralPriority(): void
+    {
+        $client = static::createClient();
+        $user = $this->loginPlainUser($client, 'value-neutral@example.test');
+
+        $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['aspect.sidewalk-wide' => 'prefer'], 'values' => ['aspect.sidewalk-wide' => '<150']]);
+        self::assertResponseIsSuccessful();
+
+        // A neutral level without a value would drop the row; keeping the
+        // value keeps it, so switching back remembers the choice.
+        $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['aspect.sidewalk-wide' => 'neutral'], 'values' => ['aspect.sidewalk-wide' => '<150']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['priorities' => ['stairs' => 'neutral', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral'], 'values' => ['aspect.sidewalk-wide' => '<150']], json_decode((string) $client->getResponse()->getContent(), true));
+
+        $repository = static::getContainer()->get('doctrine')->getRepository(UserTagPriority::class);
+        $rows = $repository->findAllForUser($user);
+        self::assertCount(1, $rows);
+        self::assertSame('<150', $rows[0]->getValue());
+    }
+
+    public function testValuesOutsideThePreferenceOptionsAreIgnored(): void
+    {
+        $client = static::createClient();
+        $user = $this->loginPlainUser($client, 'value-outside@example.test');
+
+        $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => ['stairs' => 'avoid'], 'values' => ['aspect.sidewalk-wide' => '>999', 'stairs' => 'whatever']]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['priorities' => ['stairs' => 'avoid', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral'], 'values' => []], json_decode((string) $client->getResponse()->getContent(), true));
+
+        $repository = static::getContainer()->get('doctrine')->getRepository(UserTagPriority::class);
+        $rows = $repository->findAllForUser($user);
+        self::assertCount(1, $rows);
+        self::assertNull($rows[0]->getValue());
     }
 
     public function testPrioritiesArePerUser(): void
@@ -82,7 +118,7 @@ final class TagPriorityControllerTest extends WebTestCase
         $client->request('GET', '/api/tag-priorities');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['priorities' => ['stairs' => 'neutral', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral']], json_decode((string) $client->getResponse()->getContent(), true));
+        self::assertSame(['priorities' => ['stairs' => 'neutral', 'toilets' => 'neutral', 'aspect.sidewalk-wide' => 'neutral'], 'values' => []], json_decode((string) $client->getResponse()->getContent(), true));
     }
 
     public function testInvalidLevelIsRejected(): void
@@ -105,12 +141,17 @@ final class TagPriorityControllerTest extends WebTestCase
             $client->request('GET', '/api/route-preference-tags');
 
             self::assertResponseIsSuccessful();
-            $tags = json_decode((string) $client->getResponse()->getContent(), true)['tags'];
+            $response = json_decode((string) $client->getResponse()->getContent(), true);
+            $tags = $response['tags'];
             self::assertContains($tag, $tags);
             self::assertContains('stairs', $tags);
             self::assertContains('toilets', $tags);
             self::assertSame($tags, array_values($tags));
             self::assertSame($tags, array_map('strval', $tags));
+            // Aspect preferences expose their selectable values with labels.
+            $options = $response['valueOptions']['aspect.sidewalk-wide'];
+            self::assertSame(['<80', '<100', '<150', '<200'], array_column($options, 'value'));
+            self::assertSame('80 cm', $options[0]['label']);
         } finally {
             $this->removeExposedTag($tag);
         }

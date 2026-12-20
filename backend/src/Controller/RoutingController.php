@@ -51,7 +51,12 @@ final class RoutingController extends AbstractController
             TagPriorityManager::tagsRelevantForRouting($tagPriorities),
         );
 
-        $groupAreas = array_replace($groupAreas, $this->aspects->routingAreas(TagPriorityManager::tagsRelevantForRouting($tagPriorities)));
+        // Aspect preferences match the value the user selected for them, if
+        // any; without a selection every configured value applies.
+        $selectedValues = $user instanceof User
+            ? $this->tagPriorityManager->getValues($user)
+            : [];
+        $groupAreas = array_replace($groupAreas, $this->aspects->routingAreas(TagPriorityManager::tagsRelevantForRouting($tagPriorities), $selectedValues));
 
         try {
             $route = $this->routing->findShortestFootRoute(

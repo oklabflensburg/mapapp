@@ -11,6 +11,7 @@ final class MapEditingTest extends WebTestCase
     use CreatesUsers;
     private array $groups = [];
     private array $nodes = [];
+    private array $catalogPaths = [];
 
     protected function tearDown(): void
     {
@@ -22,6 +23,7 @@ final class MapEditingTest extends WebTestCase
             }
             $em->flush();
         }
+        foreach ($this->catalogPaths as $path) unlink($path);
         parent::tearDown();
     }
 
@@ -41,6 +43,34 @@ final class MapEditingTest extends WebTestCase
         return $part;
     }
 
+    /**
+     * Installs a catalog with the vocabulary the behavior tests need (a
+     * second type, a second aspect and preferences for both match modes),
+     * so they keep their coverage whatever the production catalog offers.
+     * The client must have reboot disabled and no request must have run.
+     */
+    private function installCatalog(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'aspect-catalog');
+        $this->catalogPaths[] = $path;
+        file_put_contents($path, json_encode([
+            'types' => [
+                ['name' => 'sidewalk', 'attributes' => [
+                    ['key' => 'surface', 'kind' => 'enum', 'values' => ['asphalt', 'paving_stones', 'concrete']],
+                    ['key' => 'kerb', 'kind' => 'range', 'values' => ['0', '0-1', '1-2', '2-3', '3-4', '4-5', '>5']],
+                ]],
+                ['name' => 'roadway', 'attributes' => [
+                    ['key' => 'surface', 'kind' => 'enum', 'values' => ['asphalt', 'paving_stones', 'concrete']],
+                ]],
+            ],
+            'preferences' => [
+                ['key' => 'aspect.sidewalk-asphalt', 'label' => 'Sidewalk with asphalt surface', 'type' => 'sidewalk', 'aspect' => 'surface', 'values' => ['asphalt', 'concrete'], 'match' => 'no_alternative'],
+                ['key' => 'aspect.sidewalk-paving-stones', 'label' => 'Sidewalk with paving stones', 'type' => 'sidewalk', 'aspect' => 'surface', 'values' => ['paving_stones'], 'match' => 'no_alternative'],
+            ],
+        ]));
+        static::getContainer()->set(AspectCatalog::class, new AspectCatalog($path, new \Psr\Log\NullLogger()));
+    }
+
     public function testOneObservationPerRelationVisibilityModerationAndRouting(): void
     {
         $client = static::createClient();
@@ -48,37 +78,37 @@ final class MapEditingTest extends WebTestCase
         $members = [['providerNodeId' => 'n'.bin2hex(random_bytes(4)).'1', 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n'.bin2hex(random_bytes(4)).'2', 'latitude' => 54.792, 'longitude' => 9.438]];
 
         // Two observations for the same picked range create two relations.
-        $surface = $this->createPart($client, ['key' => 'sidewalk.left.surface', 'value' => 'asphalt'], $members);
-        $kerb = $this->createPart($client, ['key' => 'sidewalk.left.kerb', 'value' => '2-3'], $members);
-        self::assertNotSame($surface['id'], $kerb['id']);
-        self::assertSame([['key' => 'sidewalk.left.surface', 'value' => 'asphalt']], $surface['observations']);
-        self::assertSame(array_column($members, 'providerNodeId'), array_column($surface['members'], 'providerNodeId'));
+        $narrow = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '<80'], $members);
+        $wider = $this->createPart($client, ['key' => 'sidewalk.right.width', 'value' => '<100'], $members);
+        self::assertNotSame($narrow['id'], $wider['id']);
+        self::assertSame([['key' => 'sidewalk.left.width', 'value' => '<80']], $narrow['observations']);
+        self::assertSame(array_column($members, 'providerNodeId'), array_column($narrow['members'], 'providerNodeId'));
 
-        $preference = 'aspect.sidewalk-asphalt';
+        $preference = 'aspect.sidewalk-wide';
         self::assertSame([], static::getContainer()->get(StreetPartAspects::class)->routingAreas([$preference]));
 
         // Pending observation relations are only visible to their creator.
         $client->loginUser($this->createUser('structured-other@example.test', ['editor']));
         $client->request('GET', '/api/node-groups');
-        self::assertNotContains($kerb['id'], array_column(json_decode($client->getResponse()->getContent(), true), 'id'));
+        self::assertNotContains($wider['id'], array_column(json_decode($client->getResponse()->getContent(), true), 'id'));
 
         // The review queue lists the pending observation; approving it
         // publishes exactly that observation.
         $client->loginUser($this->createUser('structured-admin@example.test', ['admin']), 'admin');
         $em = static::getContainer()->get('doctrine')->getManager();
-        $group = $em->find(NodeGroup::class, $surface['id']);
+        $group = $em->find(NodeGroup::class, $narrow['id']);
         $approvedId = null;
         foreach ($group->getGroupTags() as $entry) {
-            if ($entry->getTag()->getKey() === 'sidewalk.left.surface') $approvedId = $entry->getId();
+            if ($entry->getTag()->getKey() === 'sidewalk.left.width') $approvedId = $entry->getId();
         }
-        $url = static::getContainer()->get('EasyCorp\\Bundle\\EasyAdminBundle\\Router\\AdminUrlGenerator')->setController(\App\Controller\Admin\PendingRelationObservationCrudController::class)->setAction('edit')->setEntityId($surface['id'])->generateUrl();
+        $url = static::getContainer()->get('EasyCorp\\Bundle\\EasyAdminBundle\\Router\\AdminUrlGenerator')->setController(\App\Controller\Admin\PendingRelationObservationCrudController::class)->setAction('edit')->setEntityId($narrow['id'])->generateUrl();
         $crawler = $client->request('GET', $url);
         self::assertResponseIsSuccessful();
         $form = $crawler->filter('form[action="/admin/node-group-tag/'.$approvedId.'/approve"]')->selectButton('Approve')->form();
         $client->submit($form);
         self::assertResponseRedirects();
         $areas = static::getContainer()->get(StreetPartAspects::class)->routingAreas([$preference]);
-        self::assertContains($surface['id'], array_column($areas[$preference], 'id'));
+        self::assertContains($narrow['id'], array_column($areas[$preference], 'id'));
         $routing = static::getContainer()->get(Routing::class);
         $model = $routing->customModelFor([$preference => 'prefer'], [], [], $areas);
         self::assertStringStartsWith('!in_', $model['priority'][0]['if']);
@@ -91,21 +121,21 @@ final class MapEditingTest extends WebTestCase
         $client->request('POST', '/api/logout');
         $client->request('GET', '/api/node-groups');
         $all = json_decode($client->getResponse()->getContent(), true);
-        $published = array_column($all, null, 'id')[$surface['id']] ?? null;
+        $published = array_column($all, null, 'id')[$narrow['id']] ?? null;
         self::assertNotNull($published);
-        self::assertSame([['key' => 'sidewalk.left.surface', 'value' => 'asphalt']], $published['tags']);
+        self::assertSame([['key' => 'sidewalk.left.width', 'value' => '<80']], $published['tags']);
         self::assertSame([], $published['observations']);
-        self::assertNotContains($kerb['id'], array_column($all, 'id'));
+        self::assertNotContains($wider['id'], array_column($all, 'id'));
 
         // Approval freezes the observation relation for editors; the value
         // cannot be edited anymore. The pending observation can still be
         // edited by its creator.
         $client->loginUser($this->createUser('structured-editor@example.test', ['editor']));
-        $client->jsonRequest('POST', '/api/node-groups', ['id' => $surface['id'], 'tags' => [['key' => 'sidewalk.left.surface', 'value' => 'concrete']]]);
+        $client->jsonRequest('POST', '/api/node-groups', ['id' => $narrow['id'], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '<100']]]);
         self::assertResponseStatusCodeSame(422);
-        $client->jsonRequest('POST', '/api/node-groups', ['id' => $kerb['id'], 'tags' => [['key' => 'sidewalk.left.kerb', 'value' => '3-4']]]);
+        $client->jsonRequest('POST', '/api/node-groups', ['id' => $wider['id'], 'tags' => [['key' => 'sidewalk.right.width', 'value' => '<150']]]);
         self::assertResponseIsSuccessful();
-        self::assertSame([['key' => 'sidewalk.left.kerb', 'value' => '3-4']], json_decode($client->getResponse()->getContent(), true)['observations']);
+        self::assertSame([['key' => 'sidewalk.right.width', 'value' => '<150']], json_decode($client->getResponse()->getContent(), true)['observations']);
         $client->jsonRequest('PUT', '/api/tag-priorities', ['priorities' => [$preference => 'prefer']]);
         self::assertResponseIsSuccessful();
         $client->request('GET', '/api/tag-priorities');
@@ -115,6 +145,8 @@ final class MapEditingTest extends WebTestCase
     public function testRoutingMatchesOnlyWithinTheObservationRangeAndAspect(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
+        $this->installCatalog();
         $client->loginUser($this->createUser('structured-routing-admin@example.test', ['admin']));
         $match = $this->createPart($client, ['key' => 'sidewalk.left.surface', 'value' => 'asphalt']);
         $missOtherType = $this->createPart($client, ['key' => 'roadway.left.surface', 'value' => 'asphalt']);
@@ -133,9 +165,68 @@ final class MapEditingTest extends WebTestCase
         self::assertContains($missOtherAspect['id'], $ids);
     }
 
+    public function testSelectedRangeValueMatchesTheThresholdAndBelow(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->createUser('structured-range-value-admin@example.test', ['admin']));
+        $narrow = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '<80']);
+        $medium = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '<100']);
+        $wide = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '<200']);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$narrow['id'], $medium['id'], $wide['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $ids = static fn (array $selected = []): array => array_column($aspects->routingAreas(['aspect.sidewalk-wide'], $selected)['aspect.sidewalk-wide'] ?? [], 'id');
+        // Without a selection every configured value matches.
+        self::assertCount(3, $ids());
+        self::assertContains($narrow['id'], $ids());
+        self::assertContains($medium['id'], $ids());
+        self::assertContains($wide['id'], $ids());
+        // A "<150" threshold covers every token at or before it: parts
+        // observed "<80" and "<100" are guaranteed narrower than 1.5 m
+        // too; "<200" is not.
+        $below150 = $ids(['aspect.sidewalk-wide' => '<150']);
+        self::assertContains($narrow['id'], $below150);
+        self::assertContains($medium['id'], $below150);
+        self::assertNotContains($wide['id'], $below150);
+        self::assertSame([$narrow['id']], $ids(['aspect.sidewalk-wide' => '<80']));
+        // A selection outside the preference's values is ignored.
+        self::assertCount(3, $ids(['aspect.sidewalk-wide' => '<999']));
+    }
+
+    public function testSelectedEnumValueMatchesOnlyTheChosenValue(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->installCatalog();
+        $client->loginUser($this->createUser('structured-enum-value-admin@example.test', ['admin']));
+        $asphalt = $this->createPart($client, ['key' => 'sidewalk.left.surface', 'value' => 'asphalt']);
+        $concrete = $this->createPart($client, ['key' => 'sidewalk.left.surface', 'value' => 'concrete']);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$asphalt['id'], $concrete['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $ids = static fn (array $selected = []): array => array_column($aspects->routingAreas(['aspect.sidewalk-asphalt'], $selected)['aspect.sidewalk-asphalt'] ?? [], 'id');
+        // Without a selection every configured value matches.
+        self::assertCount(2, $ids());
+        self::assertContains($asphalt['id'], $ids());
+        self::assertContains($concrete['id'], $ids());
+        // An enum selection matches only the chosen value, not any other.
+        self::assertSame([$concrete['id']], $ids(['aspect.sidewalk-asphalt' => 'concrete']));
+        self::assertSame([$asphalt['id']], $ids(['aspect.sidewalk-asphalt' => 'asphalt']));
+    }
+
     public function testSurfacePreferenceMatchesTheSingleObservedValue(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
+        $this->installCatalog();
         $client->loginUser($this->createUser('structured-surface-admin@example.test', ['admin']));
         $preference = 'aspect.sidewalk-paving-stones';
         $onlyPaving = $this->createPart($client, ['key' => 'sidewalk.left.surface', 'value' => 'paving_stones']);
@@ -170,6 +261,8 @@ final class MapEditingTest extends WebTestCase
     public function testAnAlternativeSidewalkOnAnotherRelationExemptsTheMatchedCorridor(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
+        $this->installCatalog();
         $client->loginUser($this->createUser('structured-engulfed-admin@example.test', ['admin']));
         // One relation observes the left sidewalk as asphalt, another
         // covers the same section with a non-asphalt right sidewalk: the
@@ -202,6 +295,8 @@ final class MapEditingTest extends WebTestCase
     public function testAPartiallyOverlappingAlternativeClipsTheCorridorToTheUncoveredStretch(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
+        $this->installCatalog();
         $client->loginUser($this->createUser('structured-clip-admin@example.test', ['admin']));
         $suffix = bin2hex(random_bytes(4));
         $long = [['providerNodeId' => 'n'.$suffix.'1', 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n'.$suffix.'2', 'latitude' => 54.792, 'longitude' => 9.438], ['providerNodeId' => 'n'.$suffix.'3', 'latitude' => 54.793, 'longitude' => 9.439]];
@@ -230,6 +325,8 @@ final class MapEditingTest extends WebTestCase
     public function testSidesAreIndependentObservationsRedefined(): void
     {
         $client = static::createClient();
+        $client->disableReboot();
+        $this->installCatalog();
         $client->loginUser($this->createUser('structured-sides@example.test', ['editor']));
         $members = [['providerNodeId' => 'n'.bin2hex(random_bytes(4)).'1', 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n'.bin2hex(random_bytes(4)).'2', 'latitude' => 54.792, 'longitude' => 9.438]];
         $left = $this->createPart($client, ['key' => 'sidewalk.left.kerb', 'value' => '2-3'], $members);
@@ -257,7 +354,7 @@ final class MapEditingTest extends WebTestCase
         }
         // A second tag on one relation is the composed cross-section coming
         // back: rejected under one observation = one relation.
-        $client->jsonRequest('POST', '/api/node-groups', ['id' => $part['id'], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '<80'], ['key' => 'sidewalk.right.width', 'value' => '>200']]]);
+        $client->jsonRequest('POST', '/api/node-groups', ['id' => $part['id'], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '<80'], ['key' => 'sidewalk.right.width', 'value' => '<200']]]);
         self::assertResponseStatusCodeSame(422);
         // Values outside the catalog are rejected atomically.
         $client->jsonRequest('POST', '/api/node-groups', ['id' => $part['id'], 'name' => 'must roll back', 'tags' => [['key' => 'sidewalk.left.width', 'value' => '2.5']]]);
@@ -300,7 +397,7 @@ final class MapEditingTest extends WebTestCase
         file_put_contents($path, json_encode($definitions));
         static::getContainer()->set(AspectCatalog::class, new AspectCatalog($path, new \Psr\Log\NullLogger()));
         try {
-            $part = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '>80']);
+            $part = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '<80']);
             // Retire the stored value from the catalog.
             foreach ($definitions['types'] as &$type) {
                 if ($type['name'] !== 'sidewalk') {
@@ -308,7 +405,7 @@ final class MapEditingTest extends WebTestCase
                 }
                 foreach ($type['attributes'] as &$attribute) {
                     if ($attribute['key'] === 'width') {
-                        $attribute['values'] = ['>100', '>150', '>200'];
+                        $attribute['values'] = ['<100', '<150', '<200'];
                     }
                 }
                 unset($attribute);
@@ -326,7 +423,7 @@ final class MapEditingTest extends WebTestCase
             self::assertContains($part['id'], array_column(static::getContainer()->get(StreetPartAspects::class)->routingAreas(['aspect.sidewalk-wide'])['aspect.sidewalk-wide'], 'id'));
             // A retired value cannot be observed on a new observation relation.
             $client->loginUser($this->createUser('structured-retired-other@example.test', ['editor']));
-            $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '>80']]]);
+            $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '<80']]]);
             self::assertResponseStatusCodeSame(422);
             file_put_contents($path, '{');
             $client->request('GET', '/api/editing-catalog');

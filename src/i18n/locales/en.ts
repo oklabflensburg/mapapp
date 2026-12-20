@@ -120,6 +120,9 @@ export default {
     tagPriorities: {
       title: 'Tag priorities',
       hint: 'Tell routing how strongly you prefer or avoid certain tags. Applied when planning routes and remembered on this device.',
+      loadFailed: 'The route preferences could not be loaded. Please try again later.',
+      allValues: 'All values',
+      valueLabel: 'Value',
       levels: {
         neutral: 'No preference',
         avoid: 'Avoid',

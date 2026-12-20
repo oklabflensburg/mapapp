@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import OsmMap from '../components/OsmMap.vue'
 import UserBar from '../components/UserBar.vue'
 import type { MapStatus } from '../map/geolocation'
-import NodeTagPanel from '../components/NodeTagPanel.vue'
+import NodeTagPanel from '../components/nodeTagPanel/NodeTagPanel.vue'
 import type { NodeGroup } from '../stores/nodeGroups'
 import { nodeKey, type NodeEditTarget } from '../stores/userNodes'
 const { t } = useI18n()

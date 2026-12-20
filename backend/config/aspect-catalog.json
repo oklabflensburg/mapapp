@@ -7,16 +7,16 @@
                     "key": "width",
                     "kind": "range",
                     "values": [
-                        ">80",
-                        ">100",
-                        ">150",
-                        ">200"
+                        "<80",
+                        "<100",
+                        "<150",
+                        "<200"
                     ],
                     "labels": {
-                        ">80": "breiter als 80 cm",
-                        ">100": "breiter als 1 Meter",
-                        ">150": "breiter als 1,5 Meter",
-                        ">200": "breiter als 2 Meter"
+                        "<80": "80 cm",
+                        "<100": "1 Meter",
+                        "<150": "1,5 Meter",
+                        "<200": "2 Meter"
                     }
                 }
             ]
@@ -25,11 +25,14 @@
     "preferences": [
         {
             "key": "aspect.sidewalk-wide",
-            "label": "Bürgersteig breiter als:",
+            "label": "Bürgersteig schmaler als",
             "type": "sidewalk",
             "aspect": "width",
             "values": [
-                ">80"
+                "<80",
+                "<100",
+                "<150",
+                "<200"
             ],
             "match": "any_element"
         }

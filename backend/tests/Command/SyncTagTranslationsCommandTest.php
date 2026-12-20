@@ -171,7 +171,7 @@ final class SyncTagTranslationsCommandTest extends KernelTestCase
                 self::assertContains('key:'.$osmKey, $names);
                 self::assertContains('key:sidewalk', $names);
                 self::assertContains('key:aspect.sidewalk-wide', $names);
-                self::assertContains(TagTranslationCatalog::valueId('width', '<1'), $names);
+                self::assertContains(TagTranslationCatalog::valueId('width', '<80'), $names);
                 self::assertNotContains('key:'.$staleKey, $names);
                 self::assertNotContains($staleValue, $names);
                 self::assertNotContains(TagTranslationCatalog::valueId($keptKey, 'gone value'), $names);

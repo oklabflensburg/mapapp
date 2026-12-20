@@ -1,11 +1,52 @@
 <script setup lang="ts">
+/**
+ * CrossSectionComposer — editing UI for street cross-section observations
+ * (Straßenquerschnitt): what exists on each side of a way/node (left, center,
+ * right — relative to the relation's direction of travel, like OSM), e.g.
+ * sidewalk, cycleway, parking or roadway plus their attributes.
+ *
+ * Two modes share one surface:
+ *  - Wizard: a guided three-step flow (type → side → details) for adding a new
+ *    observation. Opens via the "add" button, or automatically once when
+ *    `autoOpenWizard` is set and the catalog is ready (used for node creation;
+ *    deliberately closing it keeps it closed for that creation). The draft is
+ *    emitted as `submit` — the parent panel owns the actual save, reflected
+ *    back through the `saving`/`saveFailed` props (retry label on failure).
+ *  - Row list: the existing observations as slim rows with selects for type,
+ *    side and attribute values, plus a remove action.
+ *
+ * v-models:
+ *  - `rows`  (AspectRow[]): the observations; grouped and sorted by the
+ *    parent. Helpers and the `<type>.<side>.<aspect>` tag-key grammar live in
+ *    `../lib/crossSection`.
+ *  - `step`  (ObservationWizardStep): the active wizard step or null when
+ *    the composer shows the row list.
+ *
+ * Props: `readonly` disables all editing (wizard and selects); `saving`,
+ * `saveFailed` reflect the parent's save state into the wizard buttons.
+ *
+ * Exposed: `hasDraftValues` — whether the current wizard draft holds any
+ * value, so the parent can warn about unsaved input.
+ *
+ * Invariants:
+ *  - A row that carries an existing observation (relationId) or approved keys
+ *    is locked: observing another element or side is always a new row with
+ *    its own relation, never a re-key of an existing observation.
+ *  - Approved aspects show as tag info in the panel, not as locked selects;
+ *    a row without any editable content left is not rendered at all.
+ *  - The wizard skips attributes already approved for the same type+side, so
+ *    contributors cannot duplicate approved content.
+ *
+ * States: aspect types come from the editing-catalog store; loading, failed
+ * (with reload button) and empty-catalog states are rendered inline.
+ */
 import { computed, ref, useId, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
-import { useEditingCatalogStore } from '../stores/editingCatalog'
-import { isAspectRowEditable, SIDES, type AspectSide, type AspectRow, type ObservationWizardStep } from '../lib/crossSection'
-import { useTagKeyLabelsStore } from '../stores/tagKeyLabels'
+import { useEditingCatalogStore } from '../../stores/editingCatalog'
+import { isAspectRowEditable, SIDES, type AspectSide, type AspectRow, type ObservationWizardStep } from '../../lib/crossSection'
+import { useTagKeyLabelsStore } from '../../stores/tagKeyLabels'
 const rows = defineModel<AspectRow[]>({ required: true })
 const wizardStep = defineModel<ObservationWizardStep>('step', { required: true })
 const props = defineProps<{

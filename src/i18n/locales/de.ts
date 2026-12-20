@@ -120,6 +120,9 @@ export default {
     tagPriorities: {
       title: 'Tag-Prioritäten',
       hint: 'Lege fest, wie stark du bestimmte Tags bevorzugst oder meidest. Wird beim Routenplanen angewendet und auf diesem Gerät gespeichert.',
+      loadFailed: 'Die Routenpräferenzen konnten nicht geladen werden. Bitte versuche es später erneut.',
+      allValues: 'Alle Werte',
+      valueLabel: 'Wert',
       levels: {
         neutral: 'Keine Präferenz',
         avoid: 'Meiden',

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { GroupMember } from '../../stores/nodeGroups'
+import type { GroupMember } from '../../../stores/nodeGroups'
 import TagTable from '../TagTable.vue'
 import OsmTagDetails from './OsmTagDetails.vue'
-import type { RelationParentTags } from './useNodeTagContext'
+import type { RelationParentTags } from '../useNodeTagContext'
 
 defineProps<{ namedMembers: GroupMember[]; parentTagGroups: RelationParentTags[]; show: boolean }>()
 

@@ -26,8 +26,13 @@ final class TagPriorityController extends AbstractController
     {
         // The tags an admin exposed as route preference settings; public so
         // the settings page can render the choices for anonymous visitors
-        // too (their priorities stay in localStorage).
-        return $this->json(['tags' => $this->tagPriorityManager->tags(), 'labels' => $aspects->preferences()]);
+        // too (their priorities stay in localStorage). Aspect preferences
+        // carry their selectable values, with labels.
+        return $this->json([
+            'tags' => $this->tagPriorityManager->tags(),
+            'labels' => $aspects->preferences(),
+            'valueOptions' => $aspects->preferenceValueOptions(),
+        ]);
     }
 
     #[Route('/api/tag-priorities', name: 'app_tag_priorities_show', methods: ['GET'])]
@@ -37,7 +42,10 @@ final class TagPriorityController extends AbstractController
         $user = $this->getUser();
         \assert($user instanceof User);
 
-        return $this->json(['priorities' => $this->tagPriorityManager->getPriorities($user)]);
+        return $this->json([
+            'priorities' => $this->tagPriorityManager->getPriorities($user),
+            'values' => $this->tagPriorityManager->getValues($user),
+        ]);
     }
 
     #[Route('/api/tag-priorities', name: 'app_tag_priorities_save', methods: ['PUT'])]
@@ -47,6 +55,9 @@ final class TagPriorityController extends AbstractController
         $user = $this->getUser();
         \assert($user instanceof User);
 
-        return $this->json(['priorities' => $this->tagPriorityManager->save($user, $request)]);
+        return $this->json([
+            'priorities' => $this->tagPriorityManager->save($user, $request),
+            'values' => $this->tagPriorityManager->getValues($user),
+        ]);
     }
 }

@@ -7,7 +7,9 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A per-user routing priority for a tag (e.g. "stairs" => "avoid"). One row
- * per user and tag; a neutral priority is not stored at all.
+ * per user and tag; a neutral priority is not stored at all unless the user
+ * picked a value for an aspect preference (see $value), which survives a
+ * neutral level so switching back keeps the choice.
  */
 #[ORM\Entity(repositoryClass: UserTagPriorityRepository::class)]
 #[ORM\Table(name: 'user_tag_priorities')]
@@ -29,6 +31,9 @@ class UserTagPriority
 
         #[ORM\Column(length: 20)]
         private string $priority,
+
+        #[ORM\Column(length: 255, nullable: true)]
+        private ?string $value = null,
     ) {
     }
 
@@ -55,5 +60,16 @@ class UserTagPriority
     public function setPriority(string $priority): void
     {
         $this->priority = $priority;
+    }
+
+    /** The aspect value the user picked for the tag, e.g. ">100"; null for tags without selectable values. */
+    public function getValue(): ?string
+    {
+        return $this->value;
+    }
+
+    public function setValue(?string $value): void
+    {
+        $this->value = $value;
     }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { TagEntry } from '../../stores/userNodes'
+import type { TagEntry } from '../../../stores/userNodes'
 import TagTable from '../TagTable.vue'
 
 defineProps<{ entries: TagEntry[] }>()
