@@ -19,11 +19,6 @@ const TAG_PRIORITY_LEVELS: readonly TagPriority[] = [
   'strongly_prefer',
 ]
 
-// Tags shown until the backend list arrives (or when it cannot be fetched).
-// The authoritative list is the one an admin manages in the backend's
-// "User settings" admin section (RoutePreferenceTag).
-const FALLBACK_PRIORITIZABLE_TAGS = ['stairs', 'toilets']
-
 function readStored<T extends string>(key: string, fallback: T, allowed: readonly T[]): T {
   try {
     const value = localStorage.getItem(key) as T | null
@@ -73,7 +68,7 @@ function readStoredTagPriorities(): Record<string, TagPriority> {
 
 export const useSettingsStore = defineStore('settings', () => {
   const locale = ref<AppLocale>(readStored(LOCALE_KEY, 'en', ['en', 'de']))
-  const prioritizableTags = ref<string[]>(FALLBACK_PRIORITIZABLE_TAGS)
+  const prioritizableTags = ref<string[]>([])
   const preferenceLabels = ref<Record<string, string>>({})
   const tagPriorities = ref<Record<string, TagPriority>>(readStoredTagPriorities())
 
@@ -92,7 +87,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   // Replaces the tags offered as route preferences with the ones an admin
-  // exposed in the backend; a failed request keeps the fallback list.
+  // exposed in the backend; a failed request keeps the current list.
   async function loadRoutePreferenceTags(): Promise<void> {
     try {
       const response = await fetch('/api/route-preference-tags')

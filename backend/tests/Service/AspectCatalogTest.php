@@ -21,7 +21,7 @@ final class AspectCatalogTest extends TestCase
             $catalog['types'][0]['attributes'][0]['values'] = ['>2'];
             file_put_contents($path, json_encode($catalog));
             self::assertSame(['>2'], $reader->read()['types'][0]['attributes'][0]['values']);
-            self::assertSame('< 1 m', $reader->read()['types'][0]['attributes'][0]['labels']['<1']);
+            self::assertSame('breiter als 1 Meter', $reader->read()['types'][0]['attributes'][0]['labels']['>100']);
             file_put_contents($path, '{"types":[],"preferences":[]}');
             self::assertSame(['types' => [], 'preferences' => []], $reader->read());
         } finally {

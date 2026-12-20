@@ -7,156 +7,16 @@
                     "key": "width",
                     "kind": "range",
                     "values": [
-                        "<80",
-                        "80-100",
-                        "100-150",
-                        "150-200",
+                        ">80",
+                        ">100",
+                        ">150",
                         ">200"
                     ],
                     "labels": {
-                        "<1": "< 1 m",
-                        "1-2": "1 m – 2 m",
-                        ">2": "> 2 m"
-                    }
-                },
-                {
-                    "key": "kerb",
-                    "kind": "range",
-                    "values": [
-                        "0",
-                        "0-1",
-                        "1-2",
-                        "2-3",
-                        "3-4",
-                        "4-5",
-                        ">5"
-                    ]
-                },
-                {
-                    "key": "surface",
-                    "kind": "enum",
-                    "values": [
-                        "asphalt",
-                        "paving_stones",
-                        "concrete"
-                    ],
-                    "labels": {
-                        "asphalt": "asphalt",
-                        "paving_stones": "paving_stones",
-                        "concrete": "concrete"
-                    }
-                }
-            ]
-        },
-        {
-            "name": "cycleway",
-            "attributes": [
-                {
-                    "key": "width",
-                    "kind": "range",
-                    "values": [
-                        "<1",
-                        "1-2",
-                        ">2"
-                    ],
-                    "labels": {
-                        "<1": "< 1 m",
-                        "1-2": "1 m – 2 m",
-                        ">2": "> 2 m"
-                    }
-                },
-                {
-                    "key": "surface",
-                    "kind": "enum",
-                    "values": [
-                        "asphalt",
-                        "paving_stones",
-                        "concrete"
-                    ],
-                    "labels": {
-                        "asphalt": "asphalt",
-                        "paving_stones": "paving_stones",
-                        "concrete": "concrete"
-                    }
-                }
-            ]
-        },
-        {
-            "name": "parking",
-            "attributes": [
-                {
-                    "key": "width",
-                    "kind": "range",
-                    "values": [
-                        "<1",
-                        "1-2",
-                        ">2"
-                    ],
-                    "labels": {
-                        "<1": "< 1 m",
-                        "1-2": "1 m – 2 m",
-                        ">2": "> 2 m"
-                    }
-                },
-                {
-                    "key": "surface",
-                    "kind": "enum",
-                    "values": [
-                        "asphalt",
-                        "paving_stones",
-                        "concrete"
-                    ],
-                    "labels": {
-                        "asphalt": "asphalt",
-                        "paving_stones": "paving_stones",
-                        "concrete": "concrete"
-                    }
-                }
-            ]
-        },
-        {
-            "name": "roadway",
-            "attributes": [
-                {
-                    "key": "width",
-                    "kind": "range",
-                    "values": [
-                        "<1",
-                        "1-2",
-                        ">2"
-                    ],
-                    "labels": {
-                        "<1": "< 1 m",
-                        "1-2": "1 m – 2 m",
-                        ">2": "> 2 m"
-                    }
-                },
-                {
-                    "key": "surface",
-                    "kind": "enum",
-                    "values": [
-                        "asphalt",
-                        "paving_stones",
-                        "concrete"
-                    ],
-                    "labels": {
-                        "asphalt": "asphalt",
-                        "paving_stones": "paving_stones",
-                        "concrete": "concrete"
-                    }
-                },
-                {
-                    "key": "lanes",
-                    "kind": "range",
-                    "values": [
-                        "1",
-                        "2",
-                        ">2"
-                    ],
-                    "labels": {
-                        "1": "1",
-                        "2": "2",
-                        ">2": "> 2"
+                        ">80": "breiter als 80 cm",
+                        ">100": "breiter als 1 Meter",
+                        ">150": "breiter als 1,5 Meter",
+                        ">200": "breiter als 2 Meter"
                     }
                 }
             ]
@@ -165,43 +25,13 @@
     "preferences": [
         {
             "key": "aspect.sidewalk-wide",
-            "label": "Footwalk at least 2 m wide",
+            "label": "Bürgersteig breiter als:",
             "type": "sidewalk",
             "aspect": "width",
             "values": [
-                ">2"
+                ">80"
             ],
             "match": "any_element"
-        },
-        {
-            "key": "aspect.sidewalk-asphalt",
-            "label": "Footwalk with asphalt surface",
-            "type": "sidewalk",
-            "aspect": "surface",
-            "values": [
-                "asphalt"
-            ],
-            "match": "no_alternative"
-        },
-        {
-            "key": "aspect.sidewalk-paving-stones",
-            "label": "Footwalk with paving stones",
-            "type": "sidewalk",
-            "aspect": "surface",
-            "values": [
-                "paving_stones"
-            ],
-            "match": "no_alternative"
-        },
-        {
-            "key": "aspect.sidewalk-concrete",
-            "label": "Footwalk with concrete surface",
-            "type": "sidewalk",
-            "aspect": "surface",
-            "values": [
-                "concrete"
-            ],
-            "match": "no_alternative"
         }
     ]
 }

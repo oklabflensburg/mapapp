@@ -8,6 +8,7 @@ targets=(
   "frontend|Start the Vite development server"
   "frontend-build|Type-check and build the frontend"
   "backend|Start the backend and database containers"
+  "backend-all|Start all containers incl. routing (GraphHopper)"
   "backend-down|Stop the backend containers"
   "backend-logs|Follow backend container logs"
   "translations|Sync translation catalogs"

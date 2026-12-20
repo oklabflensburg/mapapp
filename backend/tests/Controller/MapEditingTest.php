@@ -300,15 +300,15 @@ final class MapEditingTest extends WebTestCase
         file_put_contents($path, json_encode($definitions));
         static::getContainer()->set(AspectCatalog::class, new AspectCatalog($path, new \Psr\Log\NullLogger()));
         try {
-            $part = $this->createPart($client, ['key' => 'sidewalk.left.surface', 'value' => 'paving_stones']);
+            $part = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '>80']);
             // Retire the stored value from the catalog.
             foreach ($definitions['types'] as &$type) {
                 if ($type['name'] !== 'sidewalk') {
                     continue;
                 }
                 foreach ($type['attributes'] as &$attribute) {
-                    if ($attribute['key'] === 'surface') {
-                        $attribute['values'] = ['asphalt', 'concrete'];
+                    if ($attribute['key'] === 'width') {
+                        $attribute['values'] = ['>100', '>150', '>200'];
                     }
                 }
                 unset($attribute);
@@ -323,10 +323,10 @@ final class MapEditingTest extends WebTestCase
             foreach ($group->getGroupTags() as $entry) $entry->setApproved(true);
             $em->flush();
             // The stored retired value keeps matching existing preferences.
-            self::assertContains($part['id'], array_column(static::getContainer()->get(StreetPartAspects::class)->routingAreas(['aspect.sidewalk-paving-stones'])['aspect.sidewalk-paving-stones'], 'id'));
+            self::assertContains($part['id'], array_column(static::getContainer()->get(StreetPartAspects::class)->routingAreas(['aspect.sidewalk-wide'])['aspect.sidewalk-wide'], 'id'));
             // A retired value cannot be observed on a new observation relation.
             $client->loginUser($this->createUser('structured-retired-other@example.test', ['editor']));
-            $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'sidewalk.left.surface', 'value' => 'paving_stones']]]);
+            $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '>80']]]);
             self::assertResponseStatusCodeSame(422);
             file_put_contents($path, '{');
             $client->request('GET', '/api/editing-catalog');
