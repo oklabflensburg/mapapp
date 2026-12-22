@@ -54,10 +54,20 @@ export function useNodeTagDraft(props: Readonly<NodeTagPanelProps>, nodeRelation
   }
 
   // Watch creation mode as a boolean so placement counts and save progress preserve the input.
+  // When the panel opens, the relations refresh first: the store loads only on
+  // map mount and login, so an approval that happened since would otherwise
+  // leave a frozen observation looking pending — an editable row whose save
+  // then fails with "Approved observations are read-only".
   watch([() => props.visible, () => props.node, () => props.relation, () => !!props.creation],
-    ([visible, node, relation, creating]) => {
+    async ([visible, node, relation, creating], [wasVisible]) => {
       saveAttempted.value = false
       if (!visible) return
+      if (!wasVisible) {
+        await nodeGroups.load()
+        // The selection may have changed or the panel closed while loading;
+        // the newer watcher invocation then builds the draft.
+        if (!props.visible || props.node !== node || props.relation !== relation || !!props.creation !== creating) return
+      }
       if (creating) {
         rows.value = []
         observationRows.value = []

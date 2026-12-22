@@ -114,8 +114,8 @@ final class StreetPartAspects
      * The selectable values per aspect preference, as preference key => list
      * of {value, label} entries, in the order the catalog lists them (the
      * order the value-selection semantics rely on, see routingAreas()).
-     * Labels come from the attribute's value labels; a token without one
-     * labels itself.
+     * Labels come from the attribute's value labels, overwritten per token by
+     * the preference's own labels; a token without one labels itself.
      *
      * @return array<string, list<array{value: string, label: string}>>
      */
@@ -137,7 +137,7 @@ final class StreetPartAspects
             if ($attribute === null) {
                 continue;
             }
-            $labels = $attribute['labels'] ?? [];
+            $labels = array_merge($attribute['labels'] ?? [], $preference['labels'] ?? []);
             $entries = [];
             foreach ($preference['values'] as $value) {
                 $entries[] = ['value' => $value, 'label' => $labels[$value] ?? $value];

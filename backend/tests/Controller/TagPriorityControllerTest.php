@@ -151,7 +151,9 @@ final class TagPriorityControllerTest extends WebTestCase
             // Aspect preferences expose their selectable values with labels.
             $options = $response['valueOptions']['aspect.sidewalk-wide'];
             self::assertSame(['<80', '<100', '<150', '<200'], array_column($options, 'value'));
-            self::assertSame('80 cm', $options[0]['label']);
+            // The preference's own labels overwrite the type attribute's.
+            self::assertSame('kleiner als 80 cm', $options[0]['label']);
+            self::assertSame('kleiner als 1 Meter', $options[1]['label']);
         } finally {
             $this->removeExposedTag($tag);
         }

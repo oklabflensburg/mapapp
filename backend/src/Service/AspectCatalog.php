@@ -89,6 +89,18 @@ final class AspectCatalog
                 throw new \RuntimeException('Duplicate or invalid preference predicate.');
             }
             self::values($preference['values'] ?? null);
+            // The preference's own labels overwrite the attribute's value
+            // labels on the profile page (see
+            // StreetPartAspects::preferenceValueOptions()); keys name the
+            // value tokens they label, like the attribute labels.
+            $labels = $preference['labels'] ?? [];
+            if (!is_array($labels)) {
+                throw new \RuntimeException('Expected preference value labels.');
+            }
+            foreach ($labels as $value => $label) {
+                self::text((string) $value);
+                self::text($label);
+            }
             if (!in_array($preference['match'] ?? null, ['any_element', 'no_alternative'], true)) {
                 throw new \RuntimeException('Expected a preference match mode any_element or no_alternative.');
             }
