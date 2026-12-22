@@ -767,7 +767,12 @@ is rejected with HTTP 422. Structured tags use the existing relation moderation
 queue, with approval and supersession per full key. Only approved tags influence
 routing. Preference keys use stable `aspect:` identifiers and existing
 `/api/tag-priorities` storage; labels accompany `/api/route-preference-tags`.
-Aspect `avoid` uses a 0.1 multiplier so passage remains possible.
+Aspect `avoid` uses a 0.01 multiplier so passage remains possible: a matched
+stretch costs a hundred times its length, so routes detour around it whenever
+a reasonable alternative exists, but a way whose narrow section has no
+alternative stays routable. When the returned route still crosses such a
+corridor, the route response carries a `warnings` entry per crossed
+preference tag, and the map shows "no alternative route" message for each.
 
 For databases that used the previous aspect tables, stop editing during the
 conversion and migration. Run these commands before serving the updated app:

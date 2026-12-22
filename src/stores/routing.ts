@@ -6,6 +6,13 @@ export interface RoutePoint {
   longitude: number
 }
 
+// A way part the route crosses although the user's avoid rating wanted to
+// keep it out of the route (no reasonable alternative exists).
+export interface RouteWarning {
+  // The route preference tag, e.g. 'aspect.sidewalk-wide'.
+  tag: string
+}
+
 export interface RouteResult {
   // Meters.
   distance: number
@@ -13,6 +20,8 @@ export interface RouteResult {
   time: number
   // [lat, lng] pairs along the route.
   points: [number, number][]
+  // Crossed corridors of avoid-rated aspect preferences, if any.
+  warnings?: RouteWarning[]
 }
 
 // Walking routes through the backend's GraphHopper proxy.

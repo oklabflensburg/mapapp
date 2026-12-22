@@ -70,6 +70,7 @@ export default {
       noRoute: 'Zwischen diesen Punkten wurde kein begehbarer Weg gefunden.',
       failed: 'Die Route konnte nicht berechnet werden. Bitte erneut versuchen.',
       summary: '{distance} · {minutes} Min. zu Fuß',
+      unavoidable: 'Keine Ausweichroute: Die Route durchquert einen Weg mit {preference}.',
     },
   },
   nodeEditor: {

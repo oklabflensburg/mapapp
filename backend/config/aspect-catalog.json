@@ -40,7 +40,7 @@
                 "<150": "kleiner als 1,5 Meter",
                 "<200": "kleiner als 2 Meter"
             },
-            "match": "any_element"
+            "match": "no_alternative"
         }
     ]
 }

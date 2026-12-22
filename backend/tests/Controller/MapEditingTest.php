@@ -197,6 +197,46 @@ final class MapEditingTest extends WebTestCase
         self::assertCount(3, $ids(['aspect.sidewalk-wide' => '<999']));
     }
 
+    public function testAWiderSidewalkOnTheOtherSideExemptsTheNarrowWidthCorridor(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->createUser('structured-width-alternative-admin@example.test', ['admin']));
+        // One relation observes the left sidewalk as narrower than 80 cm,
+        // another covers the same section with a right sidewalk of
+        // 1.5-2 m width: the section offers a comfortable side, so an
+        // "avoid smaller than 80 cm" rating must not penalize it.
+        $suffix = bin2hex(random_bytes(4));
+        $members = [['providerNodeId' => 'n'.$suffix.'1', 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n'.$suffix.'2', 'latitude' => 54.792, 'longitude' => 9.438]];
+        $narrow = $this->createPart($client, ['key' => 'sidewalk.left.width', 'value' => '<80'], $members);
+        $wide = $this->createPart($client, ['key' => 'sidewalk.right.width', 'value' => '<200'], $members);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$narrow['id'], $wide['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        // The wider side's corridor covers the narrow one entirely: nothing
+        // remains, so the preference produces no area and no custom model
+        // statement at all.
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $areas = $aspects->routingAreas(['aspect.sidewalk-wide'], ['aspect.sidewalk-wide' => '<80']);
+        self::assertSame([], $areas);
+        self::assertNull(static::getContainer()->get(Routing::class)->customModelFor(['aspect.sidewalk-wide' => 'avoid'], [], [], $areas));
+
+        // A threshold both sides fall under (both are narrower than 2 m)
+        // still penalizes the section, on the stretch either side covers.
+        $below200 = array_column($aspects->routingAreas(['aspect.sidewalk-wide'], ['aspect.sidewalk-wide' => '<200'])['aspect.sidewalk-wide'], 'id');
+        self::assertContains($narrow['id'], $below200);
+        self::assertContains($wide['id'], $below200);
+
+        // Without the alternative observation the narrow corridor matches
+        // again: a section whose only observed sidewalk is too narrow has
+        // no comfortable side to offer.
+        foreach ($em->find(NodeGroup::class, $wide['id'])->getGroupTags() as $entry) $entry->setApproved(false);
+        $em->flush();
+        self::assertSame([$narrow['id']], array_column($aspects->routingAreas(['aspect.sidewalk-wide'], ['aspect.sidewalk-wide' => '<80'])['aspect.sidewalk-wide'], 'id'));
+    }
+
     public function testSelectedEnumValueMatchesOnlyTheChosenValue(): void
     {
         $client = static::createClient();
@@ -251,7 +291,7 @@ final class MapEditingTest extends WebTestCase
         self::assertNotContains($noSidewalk['id'], $ids);
         $routing = static::getContainer()->get(Routing::class);
         $avoid = $routing->customModelFor([$preference => 'avoid'], [], [], $areas);
-        self::assertSame('0.1', $avoid['priority'][0]['multiply_by']);
+        self::assertSame('0.01', $avoid['priority'][0]['multiply_by']);
         self::assertStringStartsWith('in_', $avoid['priority'][0]['if']);
         $asphaltAreas = static::getContainer()->get(StreetPartAspects::class)->routingAreas(['aspect.sidewalk-asphalt']);
         self::assertContains($asphalt['id'], array_column($asphaltAreas['aspect.sidewalk-asphalt'], 'id'));

@@ -70,6 +70,7 @@ export default {
       noRoute: 'No walkable route was found between these points.',
       failed: 'The route could not be calculated. Please try again.',
       summary: '{distance} · {minutes} min walk',
+      unavoidable: 'No alternative route: the route crosses a way with {preference}.',
     },
   },
   nodeEditor: {

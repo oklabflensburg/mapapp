@@ -325,7 +325,7 @@ final class RoutingControllerTest extends WebTestCase
             self::assertSame('POST', $requests[0]['method']);
             $body = json_decode((string) $requests[0]['body'], true);
             self::assertSame(
-                [['if' => 'in_tag_aspect_sidewalk_wide_1', 'multiply_by' => '0.1']],
+                [['if' => 'in_tag_aspect_sidewalk_wide_1', 'multiply_by' => '0.01']],
                 $body['custom_model']['priority'],
             );
             self::assertSame('tag_aspect_sidewalk_wide_1', $body['custom_model']['areas']['features'][0]['id']);
@@ -341,6 +341,83 @@ final class RoutingControllerTest extends WebTestCase
                 [['if' => '!in_tag_aspect_sidewalk_wide_1', 'multiply_by' => '0.8']],
                 $body['custom_model']['priority'],
             );
+        } finally {
+            $entityManager = static::getContainer()->get('doctrine')->getManager();
+            if (!$entityManager->isOpen()) {
+                $entityManager = static::getContainer()->get('doctrine')->resetManager();
+            }
+            $nodeGroup = $entityManager->find(\App\Entity\NodeGroup::class, $group['id']);
+            if ($nodeGroup !== null) {
+                $entityManager->remove($nodeGroup);
+            }
+            $entityManager->flush();
+            foreach ($group['members'] as $member) {
+                if ($node = $entityManager->find(Node::class, $member['id'])) {
+                    $entityManager->remove($node);
+                }
+            }
+            $entityManager->flush();
+        }
+    }
+
+    public function testRouteWarnsWhenItCannotAvoidTheNarrowWay(): void
+    {
+        $client = static::createClient();
+        // The mocked GraphHopper must survive the observation request that
+        // precedes the route requests.
+        $client->disableReboot();
+        $editor = $this->createUser('route-warning-editor@example.test', ['editor']);
+        $client->loginUser($editor);
+
+        // One approved "<80" sidewalk observation: its corridor runs from
+        // (9.437, 54.791) to (9.438, 54.792).
+        $client->jsonRequest('POST', '/api/node-groups', ['members' => [
+            ['providerNodeId' => 'n-aspect-warning-1', 'latitude' => 54.791, 'longitude' => 9.437],
+            ['providerNodeId' => 'n-aspect-warning-2', 'latitude' => 54.792, 'longitude' => 9.438],
+        ], 'tags' => [['key' => 'sidewalk.left.width', 'value' => '<80']]]);
+        self::assertResponseIsSuccessful();
+        $group = json_decode((string) $client->getResponse()->getContent(), true);
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $nodeGroup = $entityManager->find(\App\Entity\NodeGroup::class, $group['id']);
+        foreach ($nodeGroup->getGroupTags() as $entry) {
+            $entry->setApproved(true);
+        }
+        $entityManager->flush();
+
+        try {
+            $user = $this->createUser('route-warning@example.test', []);
+            $client->loginUser($user);
+            $manager = static::getContainer()->get(TagPriorityManager::class);
+            $manager->save($user, new SaveTagPrioritiesRequest(['aspect.sidewalk-wide' => 'avoid'], ['aspect.sidewalk-wide' => '<80']));
+
+            // The mocked GraphHopper first returns a route straight across
+            // the corridor, then one far north of it.
+            $responses = [
+                new MockResponse((string) json_encode([
+                    'paths' => [['distance' => 100, 'time' => 60000, 'points' => ['coordinates' => [[9.436, 54.7915], [9.439, 54.7915]]]]],
+                ])),
+                new MockResponse((string) json_encode([
+                    'paths' => [['distance' => 100, 'time' => 60000, 'points' => ['coordinates' => [[9.436, 54.795], [9.439, 54.795]]]]],
+                ])),
+            ];
+            static::getContainer()->set('http_client', new MockHttpClient(
+                static function () use (&$responses): MockResponse {
+                    return array_shift($responses) ?? new MockResponse('{}');
+                },
+            ));
+
+            // An avoid rating soft-blocks the corridor (factor 0.01), so a
+            // route that still crosses it warns about the preference.
+            $client->request('GET', '/api/route?fromLat=54.7915&fromLon=9.436&toLat=54.7915&toLon=9.439');
+            self::assertResponseIsSuccessful();
+            $route = json_decode((string) $client->getResponse()->getContent(), true);
+            self::assertSame([['tag' => 'aspect.sidewalk-wide']], $route['warnings']);
+
+            // A route that detours around the corridor carries no warning.
+            $client->request('GET', '/api/route?fromLat=54.795&fromLon=9.436&toLat=54.795&toLon=9.439');
+            self::assertResponseIsSuccessful();
+            $route = json_decode((string) $client->getResponse()->getContent(), true);
+            self::assertArrayNotHasKey('warnings', $route);
         } finally {
             $entityManager = static::getContainer()->get('doctrine')->getManager();
             if (!$entityManager->isOpen()) {

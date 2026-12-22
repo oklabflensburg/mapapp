@@ -93,4 +93,34 @@ final class StreetPartArea
 
         return $geometry;
     }
+
+    /**
+     * Whether the route polyline crosses the given area geometry: a GeoJSON
+     * Polygon or MultiPolygon in [lon, lat] order, as areaGeometry() returns
+     * it. The route points are the [lat, lon] pairs
+     * Routing::findShortestFootRoute() returns; they follow the graph's own
+     * edge geometry, so the check sees the same lines GraphHopper's
+     * `in_<area>` conditions matched.
+     *
+     * @param list<list<float>> $routePoints [lat, lon] pairs along the route
+     * @param array{type: string, coordinates: mixed} $geometry
+     */
+    public function routeCrossesArea(array $routePoints, array $geometry): bool
+    {
+        if (\count($routePoints) < 2) {
+            return false;
+        }
+
+        $line = implode(',', array_map(
+            static fn (array $point): string => $point[1].' '.$point[0],
+            $routePoints,
+        ));
+
+        $crosses = $this->connection->fetchOne(
+            'SELECT ST_Intersects(ST_GeomFromText(:line, 4326), ST_GeomFromGeoJSON(:area)::geometry)::int',
+            ['line' => 'LINESTRING('.$line.')', 'area' => json_encode($geometry)],
+        );
+
+        return (int) $crosses === 1;
+    }
 }

@@ -30,6 +30,8 @@ import { orderByWayDirection } from '../lib/parentDirection'
 import { chainStreetWays } from '../lib/wayChain'
 import { RoutingLayer } from '../map/routingLayer'
 import { useRoutingStore } from '../stores/routing'
+import { useSettingsStore } from '../stores/settings'
+import { useTagKeyLabelsStore } from '../stores/tagKeyLabels'
 import { locateUser, type LocationLayers, type MapStatus } from '../map/geolocation'
 
 // When set, the map starts centered on this position instead of the visitor's
@@ -50,6 +52,8 @@ const container = ref<HTMLDivElement>()
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const routing = useRoutingStore()
+const settings = useSettingsStore()
+const tagKeyLabels = useTagKeyLabelsStore()
 const createMode = ref(false)
 const creating = ref(false)
 const createFailed = ref(false)
@@ -511,6 +515,24 @@ const routeSummary = computed(() => {
   })
 })
 
+// Way parts the route crosses although the user's avoid rating wanted to
+// keep them out of it (the backend sends one warning per crossed
+// preference, see RoutingController); the route found no reasonable
+// alternative. Labels resolve like the profile page's preference rows,
+// with the selected value appended when one exists.
+const routeWarnings = computed(() => {
+  const route = routing.route
+  if (!route?.warnings?.length) return []
+  return route.warnings.map((warning) => {
+    const label = tagKeyLabels.labels[warning.tag] ?? settings.preferenceLabels[warning.tag] ?? tagKeyLabels.label(warning.tag)
+    const value = settings.preferenceValues[warning.tag]
+    const valueLabel = value
+      ? settings.preferenceValueOptions[warning.tag]?.find((option) => option.value === value)?.label
+      : undefined
+    return valueLabel ? `${label} ${valueLabel}` : label
+  })
+})
+
 let osmFeatureLayer: OsmFeatureLayer | undefined
 let nodeGroupLayer: NodeGroupLayer | undefined
 let userNodeLayer: UserNodeLayer | undefined
@@ -820,6 +842,9 @@ onBeforeUnmount(() => {
     <p v-if="routing.noRoute" role="alert">{{ t('map.routing.noRoute') }}</p>
     <p v-if="routing.failed" role="alert">{{ t('map.routing.failed') }}</p>
     <p v-if="routeSummary" role="status">{{ routeSummary }}</p>
+    <p v-for="(warning, index) in routeWarnings" :key="index" role="alert">
+      {{ t('map.routing.unavoidable', { preference: warning }) }}
+    </p>
     <p v-if="parentConflict" role="alert">{{ t('map.create.directionConflict') }}</p>
   </div>
 </template>
