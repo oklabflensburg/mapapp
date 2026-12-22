@@ -30,8 +30,13 @@
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/twig/html-extra" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/twig/twig" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/lock" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/lcobucci/jwt" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/psr/link" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/sebastian/version-requirement" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/mercure" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/mercure-bundle" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/translation-contracts" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/web-link" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

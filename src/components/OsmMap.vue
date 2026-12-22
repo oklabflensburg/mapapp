@@ -746,6 +746,9 @@ onMounted(() => {
   void loadOsmFeatures()
   void userNodes.load()
   void nodeGroups.load()
+  // Live map updates: node approvals publish on the Mercure hub and trigger
+  // a reload of the user nodes in every connected client.
+  userNodes.subscribeToUpdates()
 
   if (props.previewCenter) {
     map.setView([props.previewCenter.latitude, props.previewCenter.longitude], props.previewCenter.zoom ?? FOCUS_ZOOM)

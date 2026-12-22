@@ -1,0 +1,14 @@
+# Tests never talk to a real hub: node approval publications are recorded
+# locally so tests can assert on them without network access. Aliasing the
+# hub ids themselves (not just HubInterface) also keeps the real hub - and
+# with it http_client - from being built on every response by the bundle's
+# SetCookieSubscriber, which would break tests that mock http_client.
+services:
+    App\Tests\Mercure\RecordingHub:
+        autowire: false
+        autoconfigure: false
+        public: true
+
+    Symfony\Component\Mercure\HubInterface: '@App\Tests\Mercure\RecordingHub'
+    mercure.hub.default: '@App\Tests\Mercure\RecordingHub'
+    mercure.hub.default.traceable: '@App\Tests\Mercure\RecordingHub'

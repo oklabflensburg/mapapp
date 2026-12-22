@@ -28,6 +28,12 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
+      // Mercure hub served by the backend's Caddy; EventSource subscriptions
+      // for live node approval updates go through here in development.
+      '/.well-known/mercure': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
     },
   },
 })

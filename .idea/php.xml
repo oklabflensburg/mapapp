@@ -133,6 +133,11 @@
       <path value="$PROJECT_DIR$/backend/vendor/symfony/lock" />
       <path value="$PROJECT_DIR$/backend/vendor/sebastian/version-requirement" />
       <path value="$PROJECT_DIR$/backend/vendor/symfony/translation-contracts" />
+      <path value="$PROJECT_DIR$/backend/vendor/psr/link" />
+      <path value="$PROJECT_DIR$/backend/vendor/symfony/web-link" />
+      <path value="$PROJECT_DIR$/backend/vendor/symfony/mercure" />
+      <path value="$PROJECT_DIR$/backend/vendor/symfony/mercure-bundle" />
+      <path value="$PROJECT_DIR$/backend/vendor/lcobucci/jwt" />
     </include_path>
   </component>
   <component name="PhpInterpreters">

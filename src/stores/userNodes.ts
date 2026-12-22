@@ -78,6 +78,11 @@ export const useUserNodesStore = defineStore('userNodes', () => {
   const saveFailed = ref(false)
   const saveConflict = ref(false)
 
+  // Topic the backend publishes node approval updates to (Mercure hub).
+  const NODE_UPDATES_TOPIC = 'https://accessapp/nodes'
+  let updateSource: EventSource | null = null
+  let reloadTimer: ReturnType<typeof setTimeout> | null = null
+
   const byIdentity = computed(() => {
     const map = new Map<string, UserNode>()
     for (const node of nodes.value) {
@@ -146,7 +151,34 @@ export const useUserNodesStore = defineStore('userNodes', () => {
     }
   }
 
-  return { nodes, byIdentity, saving, loadFailed, saveFailed, saveConflict, load, save }
+  // Listens for server-side node updates: when an admin approves a node,
+  // the backend publishes on the Mercure hub and connected clients refetch
+  // instead of waiting for the next manual reload. The event only announces
+  // which node changed; the refetch applies per-user visibility rules.
+  function subscribeToUpdates(): void {
+    if (updateSource) {
+      return
+    }
+    try {
+      updateSource = new EventSource(`/.well-known/mercure?topic=${encodeURIComponent(NODE_UPDATES_TOPIC)}`)
+    } catch (error) {
+      console.warn('Failed to subscribe to node updates', error)
+      return
+    }
+    updateSource.onmessage = () => {
+      // Approvals can arrive in bursts; one debounced reload covers them.
+      if (reloadTimer) {
+        clearTimeout(reloadTimer)
+      }
+      reloadTimer = setTimeout(() => {
+        reloadTimer = null
+        void load()
+      }, 250)
+    }
+    // EventSource reconnects on its own after connection errors.
+  }
+
+  return { nodes, byIdentity, saving, loadFailed, saveFailed, saveConflict, load, save, subscribeToUpdates }
 })
 
 export function nodeKey(node: Pick<NodeEditTarget, 'provider' | 'providerNodeId'>): string {
