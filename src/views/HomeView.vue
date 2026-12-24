@@ -13,7 +13,7 @@ const route = useRoute()
 
 // URL deep link (?lat=&lon=&zoom=) pins the start position; the admin node
 // preview uses it to open the map on a specific node. Without both
-// coordinates the app falls back to geolocation.
+// coordinates the app starts on the default Flensburg view.
 function queryNumber(name: 'lat' | 'lon' | 'zoom'): number {
   const value = route.query[name]
   return typeof value === 'string' ? Number(value) : Number.NaN
@@ -24,8 +24,9 @@ const previewCenter = Number.isFinite(linkLatitude) && Number.isFinite(linkLongi
   ? { latitude: linkLatitude, longitude: linkLongitude, zoom: queryNumber('zoom') }
   : undefined
 
-// A pinned position skips geolocation, so its status flow never starts.
-const mapStatus = ref<MapStatus>(previewCenter ? 'found' : 'locating')
+// The map always starts centered on Flensburg; geolocation runs only via the
+// locate button, so no status flow is pending on load.
+const mapStatus = ref<MapStatus>('found')
 
 const mapStatusMessage = computed(() => {
   switch (mapStatus.value) {
@@ -35,6 +36,8 @@ const mapStatusMessage = computed(() => {
       return t('map.status.unsupported')
     case 'unavailable':
       return t('map.status.unavailable')
+    case 'outsideArea':
+      return t('map.status.outsideArea')
     default:
       return ''
   }

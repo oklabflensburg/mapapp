@@ -60,6 +60,7 @@ export default {
       locating: 'Dein Standort wird ermittelt…',
       unsupported: 'Geolocation wird von diesem Browser nicht unterstützt.',
       unavailable: 'Standort nicht verfügbar. Standardansicht wird angezeigt.',
+      outsideArea: 'Du befindest dich außerhalb des Raums Flensburg. Die Ansicht bleibt auf Flensburg.',
     },
     locate: {
       button: 'Meinen Standort anzeigen',

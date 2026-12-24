@@ -20,6 +20,25 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "kerb",
+            "attributes": [
+                {
+                    "key": "height",
+                    "kind": "range",
+                    "values": [
+                        "<10",
+                        "<5",
+                        "0"
+                    ],
+                    "labels": {
+                        "<10": "5 cm bis 10 cm",
+                        "<5": "bis 5 cm",
+                        "0": "keine Kante"
+                    }
+                }
+            ]
         }
     ],
     "preferences": [
@@ -41,6 +60,23 @@
                 "<200": "kleiner als 2 Meter"
             },
             "match": "no_alternative"
+        },
+        {
+            "key": "aspect.kerb-high",
+            "label": "Bordsteinkante höher als",
+            "type": "kerb",
+            "aspect": "height",
+            "values": [
+                "<10",
+                "<5",
+                "0"
+            ],
+            "labels": {
+                "<10": "bis 10cm",
+                "<5": "bis 5cm",
+                "0": "kein Bordstein"
+            },
+            "match": "any_element"
         }
     ]
 }

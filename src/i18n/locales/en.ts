@@ -60,6 +60,7 @@ export default {
       locating: 'Determining your location…',
       unsupported: 'Geolocation is not supported by this browser.',
       unavailable: 'Location unavailable. Showing default view.',
+      outsideArea: 'You are outside the Flensburg area. The view stays on Flensburg.',
     },
     locate: {
       button: 'Show my location',

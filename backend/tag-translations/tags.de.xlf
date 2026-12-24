@@ -433,7 +433,7 @@
         <target>Im Innenraum</target>
       </segment>
     </unit>
-    <unit id="k_ab280114f076" name="key:kerb" tag:valueRefs="t_30881127d4610126b566451bf0e4b86542f0420b0fd769f3b5601a37ec2d40c7 t_6642f7f2683b40ddc07424b7a3063723c3294eacb1a72b39f7fbd279d0eb7fd4 t_6c28d2263479a71d54702d79e54ee59ae848cd96e60276189b12d84145a09b34 t_74e7dc6d4dd86bff3094cbb55bf39f3deeaf73865716f10f152aa16cff2eac65 t_86b89f8d5a32761743f93e03281b5780b7185378f6c1825296bb88b77633391d t_892e90c15b2d448cc70bb07b99f67dc93499728ec2f8bb9287922513594319e2 t_928c158d5625bf3be1ca9a364f9ad2939db20267f3012b3140735c53830d914a t_a9c98f565b112d99dd0f024c8e5dce31f4d83b3ec38bfdb9cf07dd8fb8092680 t_b08b0d58c343ec78de51b622a86dcbbedd4490cf2f0e57c95346e30d49f7342a t_bbbbff5f2d28f1d6ab1c52792d6d6a9ebba19ebb4717fd529669dfc0fe40a39b t_ce89e856fac92af08db1bc4dce03f9821b9ec26ff11b10d9c4ded6512149ef63 t_d415c42715b2c640d7d05b7f8002eaf3e9c49d6f091bbf1775b8aed32f4fa521" tag:category="osm" tag:ignore="false">
+    <unit id="k_ab280114f076" name="key:kerb" tag:valueRefs="t_6642f7f2683b40ddc07424b7a3063723c3294eacb1a72b39f7fbd279d0eb7fd4 t_74e7dc6d4dd86bff3094cbb55bf39f3deeaf73865716f10f152aa16cff2eac65 t_86b89f8d5a32761743f93e03281b5780b7185378f6c1825296bb88b77633391d t_a9c98f565b112d99dd0f024c8e5dce31f4d83b3ec38bfdb9cf07dd8fb8092680 t_b08b0d58c343ec78de51b622a86dcbbedd4490cf2f0e57c95346e30d49f7342a" tag:category="osm" tag:ignore="false">
       <segment>
         <source>kerb</source>
         <target>Bordstein</target>
@@ -1321,7 +1321,7 @@
         <target>parcel pickup</target>
       </segment>
     </unit>
-    <unit id="k_b435e227d5dd" name="key:height" tag:valueRefs="t_064997f4d7b023636722dbe16ae6f413e292044006cd73fd4224ecc2bb78bf0d t_0d3d9d7f8ba5b21c4325e6f84e8cb11c1f0819a0ae0d6dab8d74f9ae3c58030f t_0d3e98e59d50ac35e5c5e92a2517eee87a044db78fcdc4a68eb5174e08f87e05 t_1bb255f575da13bfa737cb77de26f2aa05ff4db3176665f72a5f31b84e73fcad t_1cbcdb32ad8c431491135cdc11760637c5ee621a5b32a4f1ea9e068fc644ed5f t_20452db6843b2ea36fa3a1a86625b10c058be5fd89833ac44daeccc52caaf8a4 t_21acdbf1789ee79b01f5b650fa067154c95ced20e7fd234c44d88c1e0e8b8df5 t_26c5e4a722baeab0874d15f8053e8b93ca28dd15766c53f1b85e471aa69c10c1 t_2914a23f1dca66715fe0b67f85fe486070c5d58eda1400f8dbb610a28cbd1aa9 t_37cc9bf9e487dd5849b9232717261f2833f64114a2579d8319d7a2c9e1ed0705 t_43e998248c2d6751a249e7ee334352c1f4d9f5a247f7f11952adbbfd0f0704e7 t_503b1c228a6ea221680609cc9f2bfbc138ef388df4828b9cbd35147a94f4318f t_6bf7d0a99fd6ba688c0a4f2cd7e5a5888dbe3674ccd1993ba47cc07e72573cd7 t_715d1f59d86302e855c526c6ce01d81f0982015dcf2efd894958262aa2438ea6 t_751264cee7f0cafd9f8ef170f5fb33602a2d4215101124c37fad4fa5804620d9 t_751cdfafd2601a40b4a49deb6f586697085fcf8d01895457dd72308fdc69eb9a t_7eb5d685cfd9688009404fd8be17aa8e70b35d7fdd9d46e3d3c7360762926613 t_81d821116b9821039dd2d8f318a71a637bc9bdaf3b1b7c69c0b3a6e11d962aee t_83a71b6be9bb1664600c453d0de7e0cdf28b356b2a44c9aab1aec2786260eecd t_83dd4912d657e0e7fc651c55182d35099160fd7d099f68ca24e6abe67f6adf80 t_87b864f1c1d6311f2e72b57a1c5f9560730960a17b3f7b3cc56979b10f3ab23d t_ab3aee82d36917406b28805190bb04fe36a5c79652dd42b74073b8b1da3a9605 t_ae914d7c5ed06310db85e7564b9a8fb77a48c52235d22ec14ded29852510cc63 t_d2cfb0c79d289386d97e00f8c675b7f865dc4c8eb3bc7af01e65af8edf83faec t_d7d1fc7c5a173f0a2be37c86f9f46f4f5f50351e15b64abaacdff50fdf0b7a0d t_dc855089efc03a1dd595ddfaf07b7ece28ae34c549c67ced4fca6a1c87c9bd08 t_e1efbc6e3332c762282a88eed871aa78dc73cd4db64b75be32f703f4654831d6 t_e4d10c6e89d7be1ebeab898817ed9655084a9986c94198c5fe27eaea34b31920 t_e60cc0507000fab17a7904008945c70e940ec6aae9522900822dfde47bd83a59 t_e872e92b31e733d37a2665b955555dcc9099cc006ad249757f5ef92acb02be97 t_eaa1c117940a070fbc5c7194c638a5d35808c93047211f04b303d53f0d693103 t_ed70df3afd2518b3c545814e62754675507f3e9bc2ce28a519be095f555010c0 t_f16c58e55be33f35894b93b53e3f9df687328f72dfd5c7ad7b61caa139dc2b24" tag:category="osm" tag:ignore="false">
+    <unit id="k_b435e227d5dd" name="key:height" tag:valueRefs="t_064997f4d7b023636722dbe16ae6f413e292044006cd73fd4224ecc2bb78bf0d t_0d3d9d7f8ba5b21c4325e6f84e8cb11c1f0819a0ae0d6dab8d74f9ae3c58030f t_0d3e98e59d50ac35e5c5e92a2517eee87a044db78fcdc4a68eb5174e08f87e05 t_1bb255f575da13bfa737cb77de26f2aa05ff4db3176665f72a5f31b84e73fcad t_1cbcdb32ad8c431491135cdc11760637c5ee621a5b32a4f1ea9e068fc644ed5f t_20452db6843b2ea36fa3a1a86625b10c058be5fd89833ac44daeccc52caaf8a4 t_21acdbf1789ee79b01f5b650fa067154c95ced20e7fd234c44d88c1e0e8b8df5 t_26c5e4a722baeab0874d15f8053e8b93ca28dd15766c53f1b85e471aa69c10c1 t_2914a23f1dca66715fe0b67f85fe486070c5d58eda1400f8dbb610a28cbd1aa9 t_37cc9bf9e487dd5849b9232717261f2833f64114a2579d8319d7a2c9e1ed0705 t_43e998248c2d6751a249e7ee334352c1f4d9f5a247f7f11952adbbfd0f0704e7 t_503b1c228a6ea221680609cc9f2bfbc138ef388df4828b9cbd35147a94f4318f t_604e8759ed383c0b708f5eff9124898d884d60128e0ad6d74bd3cfaa417bfc1b t_6bf7d0a99fd6ba688c0a4f2cd7e5a5888dbe3674ccd1993ba47cc07e72573cd7 t_715d1f59d86302e855c526c6ce01d81f0982015dcf2efd894958262aa2438ea6 t_751264cee7f0cafd9f8ef170f5fb33602a2d4215101124c37fad4fa5804620d9 t_751cdfafd2601a40b4a49deb6f586697085fcf8d01895457dd72308fdc69eb9a t_7eb5d685cfd9688009404fd8be17aa8e70b35d7fdd9d46e3d3c7360762926613 t_81d821116b9821039dd2d8f318a71a637bc9bdaf3b1b7c69c0b3a6e11d962aee t_83a71b6be9bb1664600c453d0de7e0cdf28b356b2a44c9aab1aec2786260eecd t_83dd4912d657e0e7fc651c55182d35099160fd7d099f68ca24e6abe67f6adf80 t_87b864f1c1d6311f2e72b57a1c5f9560730960a17b3f7b3cc56979b10f3ab23d t_9e93036a77a8bccbc40651a5fa97a5353fef311803dd6bc6b5b34d51c61a4761 t_ab3aee82d36917406b28805190bb04fe36a5c79652dd42b74073b8b1da3a9605 t_ae914d7c5ed06310db85e7564b9a8fb77a48c52235d22ec14ded29852510cc63 t_c56ce2b67136f34f6eb005c88b6eceb18f950d38ef69c62fc223c84865b37936 t_d2cfb0c79d289386d97e00f8c675b7f865dc4c8eb3bc7af01e65af8edf83faec t_d7d1fc7c5a173f0a2be37c86f9f46f4f5f50351e15b64abaacdff50fdf0b7a0d t_dc855089efc03a1dd595ddfaf07b7ece28ae34c549c67ced4fca6a1c87c9bd08 t_e1efbc6e3332c762282a88eed871aa78dc73cd4db64b75be32f703f4654831d6 t_e4d10c6e89d7be1ebeab898817ed9655084a9986c94198c5fe27eaea34b31920 t_e60cc0507000fab17a7904008945c70e940ec6aae9522900822dfde47bd83a59 t_e872e92b31e733d37a2665b955555dcc9099cc006ad249757f5ef92acb02be97 t_eaa1c117940a070fbc5c7194c638a5d35808c93047211f04b303d53f0d693103 t_ed70df3afd2518b3c545814e62754675507f3e9bc2ce28a519be095f555010c0 t_f16c58e55be33f35894b93b53e3f9df687328f72dfd5c7ad7b61caa139dc2b24" tag:category="osm" tag:ignore="false">
       <segment>
         <source>height</source>
         <target>height</target>
@@ -5483,24 +5483,6 @@
       <segment>
         <source>Limited</source>
         <target>Eingeschränkt</target>
-      </segment>
-    </unit>
-    <unit id="t_cca82bef01ea787447ba91734c7e4e1aafc68f30e5fd048bf42263ccd1f1147b" name="key:obstacle" tag:category="custom" tag:ignore="false">
-      <notes>
-        <note>Imported legacy label</note>
-      </notes>
-      <segment state="translated">
-        <source>obstacle</source>
-        <target>Hindernis</target>
-      </segment>
-    </unit>
-    <unit id="t_7ace29ed259ab09fa11d8ae88ad859b3027baa7adbc6c5c8aeba4c1f15c15694" name="key:pflastersteine" tag:category="custom" tag:ignore="false">
-      <notes>
-        <note>Tag key: pflastersteine</note>
-      </notes>
-      <segment state="initial">
-        <source>pflastersteine</source>
-        <target/>
       </segment>
     </unit>
     <unit id="t_fc86b7ce95b063da1e5dac42aeb8f274592f7f5c28835fd5dd6bf8c1027a134c" name="key:FIXME" tag:valueRefs="t_57b2fc68837b605dd4349815d1b370bcb0845f5f53839bb3dc711d1725776fe7" tag:category="osm" tag:ignore="true">
@@ -78929,7 +78911,7 @@ Errichtet A.D. 1888</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_e8498698b750bab2cf3c4837a8454658a6dbbd0cbc85424dfac5f13ace34fc51" name="key:lanes" tag:ignore="false" tag:category="osm" tag:valueRefs="t_09c661df98b61ffa6128da4294b461783852f9f6f7a9ba8c48e1de980e7ebd8b t_12d664ca1250c48eb167bf72fc102f90bda9f311785caf5880048718da3ed71b t_1e74922f7747716c37b3dea5584320c00f6b994754d908323d0fe580fa62d5bc t_88277769699fadbeb725911a35207d0167ce64ddd0ec7272df9e711bb77adf3f t_aaa58e512312db8151b803be063bd52fa9c18c71d76056e3f38bf99008d68c81 t_c71c794de964e30db02d5c3b1753e17ad975a9ffa4cd9345dc8d50a8bfe00f97 t_dc8bc872f97ad6ac9c318eeef5201f27f205954e22e37fb204a824eeb084ac19 t_f15a4088dc64ff00321f456b0b412ac47bb054eb3a27148b6c98fc03fa64e1c3">
+    <unit id="t_e8498698b750bab2cf3c4837a8454658a6dbbd0cbc85424dfac5f13ace34fc51" name="key:lanes" tag:ignore="false" tag:category="osm" tag:valueRefs="t_09c661df98b61ffa6128da4294b461783852f9f6f7a9ba8c48e1de980e7ebd8b t_12d664ca1250c48eb167bf72fc102f90bda9f311785caf5880048718da3ed71b t_1e74922f7747716c37b3dea5584320c00f6b994754d908323d0fe580fa62d5bc t_88277769699fadbeb725911a35207d0167ce64ddd0ec7272df9e711bb77adf3f t_aaa58e512312db8151b803be063bd52fa9c18c71d76056e3f38bf99008d68c81 t_c71c794de964e30db02d5c3b1753e17ad975a9ffa4cd9345dc8d50a8bfe00f97 t_f15a4088dc64ff00321f456b0b412ac47bb054eb3a27148b6c98fc03fa64e1c3">
       <notes>
         <note>Tag key: lanes</note>
       </notes>
@@ -83897,7 +83879,7 @@ Errichtet A.D. 1888</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d" name="key:width" tag:ignore="false" tag:category="osm" tag:valueRefs="t_05d1acf0f2ee4d3d0dd60524c31997034b5f6db36d2bbd71bc85e91409d30afe t_061c7e5733052e192a793306f242514a30d3795eb022dfe9b922522766ce2ce0 t_06f26f8e02e5f5cbe8ee35be852aaefc13ec1c69ee5116836ce80fbc9b44261a t_07ac4442e3e47289b35265bd66fea49b139ea64c3e11c749c20444e963c74dea t_09c44414d7065de0cf7979bb951df1c865515008ac7e91d0322edfe2363a9439 t_0b7d45db48a988855e5a35cfc40c75454c63897d566f0531aa66ee3af6428ed6 t_0c7df7028f743260a0419d94a4d325018215ae13236d8e947e3088696639e94d t_0f60dcee5144d2fe2a8472ee02613181c1dfc35e9f44e80c15fbbb8816b298a5 t_1223199b077e7df743a9efae136b93b4e0d3f5cc47173fa03c659d3b3608521c t_13844832eda5deea402d62d20d6d1d3ef8fc143820fa50e4829ba889154ce6d2 t_144ac57177fa577ba7e75368e39ea25c5b63702c085cf3479c607018eeb2c3df t_169466a294502cdc352c0260c4271862910186404423d37e7d683a2be9812cdc t_1e86a8fac3a37b140952b12ed9af8756cd7cb827ed93aef297f7c570a3edec47 t_28a4a07cd5fe41953de4e14a15f5ad0a23be6a17649855192cb894144aedf9bd t_2dd553799fac4da4c5b7383be8674352c2c0d0ba8f30fbbeb5b09a8a6df0d683 t_305e3fc5d29a6d476b386a9e83022519c0dc029e370443489457e9360bb94a87 t_30ce57df0a7163ed2cee8dd514218c1ec547390269963e146d3ff04a7b1fffec t_3107faf5192459c3b553ec3a177fe27cea965f590a98fdfff075a4ba41fb40e9 t_336b361023d00fdb3f6ef1b8d428f4fc29ced6d4f55012734c71595c34225cd1 t_35bc442c6bf21e3a875e24a10f750f25ef46b0df4ec9b576b188d3d76678e6a1 t_383163a25a91b664fc2780467ee0b272c0a539fdaef73466d32ee4fc8f1afa65 t_38b2c68f48d3931668fd4163ba6f44fc0c177b8f18f45975576c4d3ea0c3c3ea t_3aa26bc65b519b96bb72105942aaa763ef37fab3b000a06cfdd1c136547fc070 t_3e5b73d84f3147e4bc5bfd74ed2cfc37a7615dca4a11bcbaa2bf0c3448871493 t_3e70e3bed6739b4add9637ea2e798d4c0699019e4eec582ac4b468ae2edfe4e8 t_44bc4e8bd7c87be36c98bcd7ea7bdd09a1c85f3ad8f3d5e6b1ea047b11e66f01 t_469a717098b790cbb86b398dea66a18f948cff4562ee4a0cd22a550db517a2f2 t_4d59eda83366309f59b9d64cfe58843287d2244a7549be93906ffd5acc16294e t_506c4d3422309c7b0ab2085a52ab2a2b749e5a72222719a14621e08419064fef t_54c2d7a5714999e1fcfa218a47be1f5103dcc61ac313a053afc34fdb20a0d193 t_56cfbca164328040eb52e7af6cc26488c55d95cd0a2c37bd7f29e7b753e1dbb1 t_57ecd2ebffb268408ba0cd67bb483a25984cdf89c6b20fdb0f3afdea90c8d0fa t_64bdc7d8bff886ee16a3db790701af234c5c778fc09899a4b91c864968813175 t_672781f950d0425a1df1318736b0d253c208d4ecb6218a6e9b944805d6006ad6 t_679c63b773949391405865b069f808e3601097a2ff747d95282a8c1eb29986b7 t_69926dc9f1dab3c74246eb5121ed6c0d9f94b45f88117828ac522d14047c46fd t_70b2d689f467c00fd60dbd7a2875744fbc609a0a282244e76dd3987450666415 t_71f8696e9b9cf8653e6bb216f4f672c0155291e224804f7b94c6929de14ac8aa t_74573c6473062fc19a5462bce0c034720d8be7ecbee266247784bf89dcc1cbc9 t_83a42b9cea05baa8850269c9ebf1a4fef6e5e739c4c77f0917ca7b2831bd59ed t_849e490e06e4f1f36133604a642e492b2e4ac68e9a8fc70dbd6f8a099f10e39c t_8c906cd47f51c10262b5b919899db5579f3d6854cb03febe44c693ca1b1f2eaa t_9042a3a2ef39b2e206fb467b61c13d1d2f155705b415d2c829bac4603ee0826c t_9ab4035d448c4c048f0aac3a59e5111968ea36793e1534d44010849f671f6fe0 t_9b9ec810fc56a1ea159192fb978fb42b6c45a7d80a72d06685db1e1f30cdd9fa t_a5d87983643639bb755e06bc20ab203573f5889ad4a861fc2c45a867ae47c6dc t_a607adc6e4b391e56a3d3246e03a4e87ee5ab0237329f27a40859c875e32f055 t_ab054dd630b99607991b5a521fc93f2367b43d3b610ee7d009e45d999d48dc09 t_afbb1f9896349596c4f041c1e42069e4228eb1b1511cc2770c5a93f54c7d4b47 t_b17c620f23f239231cd90419c9aac4d8c7d0d4b8b312c100d53897d5183f1bac t_b22333fd6e1ab07e9e51c84e9fa947fec8f112f19c1ae401cd02a0b5f9523473 t_b42392592a6f5c920ac8b78966cdde78f36b1fcf010b2d8bb0e1cd558b955a2b t_b459c41c2c1318f3a9b89d73e53956b12481d21380f06d6e81f7510d57a62348 t_b5ab82a0dcd1c9f07ddc2afdbddd978111e8f627597c0398b48209a5e9e29cf8 t_b694c8dc9f84ac18a6dd752cac75223f907c55e36f572b0ff8f159b17cc09a8b t_ba1230ce1cdde3f76795ac8b1d92b378028b09b0db9cf1bf5effb8cad3066030 t_bc60995d9857f1510ea793dbe8e3d86dea65fa2b5f51d77473b7b9338c8c9e40 t_bf8d1361aab0b7a4d72a6bb1e59d13a1bcc821f093944351400bb02fce1ce849 t_c0216161c17881311a00ebdc4af3bcbc5489edf0f188a69373d02bbe79f44b6c t_c1767bc4cbbe0ce717f7fe21d59bab158be000ba04f4a64460e3b25e9181605c t_c4328f9d2d6e06f49aaee2cc15b8d7f5fef8f16ba9cee2f610721889ed871559 t_d3997f8e3604879dcb44131e6922b299721405fb3f22a42e1f3e0fb84840fe32 t_d429056fec45aa1ecdf371afc433ccf2ead17a44137158aaa37275bae6c9b621 t_d49df932ba636bc5b47858e096d83eb6b38346f5573f3c280095bfed76f3e083 t_d4f4870be8a481410336055037e2f74999c8db3163408b2e8317243dda4f3b97 t_d61314d7c66042defc00bb0bacf3b3c7572757189c48d264bd61055b479e7241 t_deb813e3f7dd4b77c13592846a2cc643bd28e0d9be70f0a2e18977c63674a6e6 t_e613f969c9ccba8a43f7f289d2cc66feb4b837357ab7621f5a85cf906e622051 t_e9bfd3fe5e4ce7406a0547b0e94eb4bdf8b6f6d8bf0cef7395fa4fd788a3791e t_e9e8fda1c7addaf6d76b785054ff363e0cfa024c97736f024a2f3f281ad4025d t_eb38ab7db10d8701bc73dbfefefc52f2562692a444a6b13bf9757af0a1a8d412 t_ed403936cdf472f2b3afffc9d98dab5d69962a27cacd7dee73916a8bdefa5441 t_f22d0d95e753915b2b364e62f566075165461f956cdda1a5742bfe63ede571bb t_f58a7e397773a5e056261d3e2e93b3ec3fc5bc5e2fb67aa71570b572db0f39ab t_f7ad6fc1a6c8f6ce5df7067d75393669598f227686409414485604ac1b9c4a42 t_f84e3fb8343f8339efe06b9254b73ab9e6a841b7ab22661d2dd5435c06d18d35 t_f9d9077b48d061e7d27f8d4efbf959bb0624eb5abfafb8d783db9b79de788c8b t_fc547a65494d530b686ada048ff2ecba59e6bab45ae39207d56a2fbaf78804b9 t_ff47f0a04eca6dd4bf305d04075c8183012b79967465a2b8d0f636e878b69b17">
+    <unit id="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d" name="key:width" tag:ignore="false" tag:category="osm" tag:valueRefs="t_061c7e5733052e192a793306f242514a30d3795eb022dfe9b922522766ce2ce0 t_06f26f8e02e5f5cbe8ee35be852aaefc13ec1c69ee5116836ce80fbc9b44261a t_07ac4442e3e47289b35265bd66fea49b139ea64c3e11c749c20444e963c74dea t_09c44414d7065de0cf7979bb951df1c865515008ac7e91d0322edfe2363a9439 t_0b7d45db48a988855e5a35cfc40c75454c63897d566f0531aa66ee3af6428ed6 t_0c7df7028f743260a0419d94a4d325018215ae13236d8e947e3088696639e94d t_0f60dcee5144d2fe2a8472ee02613181c1dfc35e9f44e80c15fbbb8816b298a5 t_1223199b077e7df743a9efae136b93b4e0d3f5cc47173fa03c659d3b3608521c t_13844832eda5deea402d62d20d6d1d3ef8fc143820fa50e4829ba889154ce6d2 t_144ac57177fa577ba7e75368e39ea25c5b63702c085cf3479c607018eeb2c3df t_169466a294502cdc352c0260c4271862910186404423d37e7d683a2be9812cdc t_197f6abaa6acd33bdcb54904ba71befe3f8abf530d184699a7daf07e10b533de t_1e86a8fac3a37b140952b12ed9af8756cd7cb827ed93aef297f7c570a3edec47 t_28a4a07cd5fe41953de4e14a15f5ad0a23be6a17649855192cb894144aedf9bd t_305e3fc5d29a6d476b386a9e83022519c0dc029e370443489457e9360bb94a87 t_30ce57df0a7163ed2cee8dd514218c1ec547390269963e146d3ff04a7b1fffec t_3107faf5192459c3b553ec3a177fe27cea965f590a98fdfff075a4ba41fb40e9 t_336b361023d00fdb3f6ef1b8d428f4fc29ced6d4f55012734c71595c34225cd1 t_35bc442c6bf21e3a875e24a10f750f25ef46b0df4ec9b576b188d3d76678e6a1 t_383163a25a91b664fc2780467ee0b272c0a539fdaef73466d32ee4fc8f1afa65 t_38b2c68f48d3931668fd4163ba6f44fc0c177b8f18f45975576c4d3ea0c3c3ea t_3aa26bc65b519b96bb72105942aaa763ef37fab3b000a06cfdd1c136547fc070 t_3e5b73d84f3147e4bc5bfd74ed2cfc37a7615dca4a11bcbaa2bf0c3448871493 t_3e70e3bed6739b4add9637ea2e798d4c0699019e4eec582ac4b468ae2edfe4e8 t_44bc4e8bd7c87be36c98bcd7ea7bdd09a1c85f3ad8f3d5e6b1ea047b11e66f01 t_469a717098b790cbb86b398dea66a18f948cff4562ee4a0cd22a550db517a2f2 t_4d59eda83366309f59b9d64cfe58843287d2244a7549be93906ffd5acc16294e t_506c4d3422309c7b0ab2085a52ab2a2b749e5a72222719a14621e08419064fef t_54c2d7a5714999e1fcfa218a47be1f5103dcc61ac313a053afc34fdb20a0d193 t_57ecd2ebffb268408ba0cd67bb483a25984cdf89c6b20fdb0f3afdea90c8d0fa t_621b2731b3d3d87a45b74e372e1df8fd1fb61c5a32ffe75e9b61500bc025718b t_64bdc7d8bff886ee16a3db790701af234c5c778fc09899a4b91c864968813175 t_672781f950d0425a1df1318736b0d253c208d4ecb6218a6e9b944805d6006ad6 t_679c63b773949391405865b069f808e3601097a2ff747d95282a8c1eb29986b7 t_69926dc9f1dab3c74246eb5121ed6c0d9f94b45f88117828ac522d14047c46fd t_71f8696e9b9cf8653e6bb216f4f672c0155291e224804f7b94c6929de14ac8aa t_74573c6473062fc19a5462bce0c034720d8be7ecbee266247784bf89dcc1cbc9 t_83a42b9cea05baa8850269c9ebf1a4fef6e5e739c4c77f0917ca7b2831bd59ed t_849e490e06e4f1f36133604a642e492b2e4ac68e9a8fc70dbd6f8a099f10e39c t_8c906cd47f51c10262b5b919899db5579f3d6854cb03febe44c693ca1b1f2eaa t_9042a3a2ef39b2e206fb467b61c13d1d2f155705b415d2c829bac4603ee0826c t_9b9ec810fc56a1ea159192fb978fb42b6c45a7d80a72d06685db1e1f30cdd9fa t_a5d87983643639bb755e06bc20ab203573f5889ad4a861fc2c45a867ae47c6dc t_a607adc6e4b391e56a3d3246e03a4e87ee5ab0237329f27a40859c875e32f055 t_afbb1f9896349596c4f041c1e42069e4228eb1b1511cc2770c5a93f54c7d4b47 t_b17c620f23f239231cd90419c9aac4d8c7d0d4b8b312c100d53897d5183f1bac t_b22333fd6e1ab07e9e51c84e9fa947fec8f112f19c1ae401cd02a0b5f9523473 t_b42392592a6f5c920ac8b78966cdde78f36b1fcf010b2d8bb0e1cd558b955a2b t_b459c41c2c1318f3a9b89d73e53956b12481d21380f06d6e81f7510d57a62348 t_b5ab82a0dcd1c9f07ddc2afdbddd978111e8f627597c0398b48209a5e9e29cf8 t_b694c8dc9f84ac18a6dd752cac75223f907c55e36f572b0ff8f159b17cc09a8b t_ba1230ce1cdde3f76795ac8b1d92b378028b09b0db9cf1bf5effb8cad3066030 t_bc60995d9857f1510ea793dbe8e3d86dea65fa2b5f51d77473b7b9338c8c9e40 t_bca2ad147aff7c84322dd43a250cb3a40b1a6028d94eb7919f9e1274c7361ea8 t_bf8d1361aab0b7a4d72a6bb1e59d13a1bcc821f093944351400bb02fce1ce849 t_c0216161c17881311a00ebdc4af3bcbc5489edf0f188a69373d02bbe79f44b6c t_c1767bc4cbbe0ce717f7fe21d59bab158be000ba04f4a64460e3b25e9181605c t_c4328f9d2d6e06f49aaee2cc15b8d7f5fef8f16ba9cee2f610721889ed871559 t_d3997f8e3604879dcb44131e6922b299721405fb3f22a42e1f3e0fb84840fe32 t_d429056fec45aa1ecdf371afc433ccf2ead17a44137158aaa37275bae6c9b621 t_d49df932ba636bc5b47858e096d83eb6b38346f5573f3c280095bfed76f3e083 t_d4f4870be8a481410336055037e2f74999c8db3163408b2e8317243dda4f3b97 t_d61314d7c66042defc00bb0bacf3b3c7572757189c48d264bd61055b479e7241 t_deb813e3f7dd4b77c13592846a2cc643bd28e0d9be70f0a2e18977c63674a6e6 t_e613f969c9ccba8a43f7f289d2cc66feb4b837357ab7621f5a85cf906e622051 t_e9e8fda1c7addaf6d76b785054ff363e0cfa024c97736f024a2f3f281ad4025d t_eb38ab7db10d8701bc73dbfefefc52f2562692a444a6b13bf9757af0a1a8d412 t_ed403936cdf472f2b3afffc9d98dab5d69962a27cacd7dee73916a8bdefa5441 t_f22d0d95e753915b2b364e62f566075165461f956cdda1a5742bfe63ede571bb t_f58a7e397773a5e056261d3e2e93b3ec3fc5bc5e2fb67aa71570b572db0f39ab t_f7ad6fc1a6c8f6ce5df7067d75393669598f227686409414485604ac1b9c4a42 t_f84e3fb8343f8339efe06b9254b73ab9e6a841b7ab22661d2dd5435c06d18d35 t_f9d9077b48d061e7d27f8d4efbf959bb0624eb5abfafb8d783db9b79de788c8b t_fc547a65494d530b686ada048ff2ecba59e6bab45ae39207d56a2fbaf78804b9 t_ff47f0a04eca6dd4bf305d04075c8183012b79967465a2b8d0f636e878b69b17">
       <notes>
         <note>Tag key: width</note>
       </notes>
@@ -139944,66 +139926,6 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_4265a7ecb3da7c5ec1980ccfa71fd09c47412bae731d5d833a4333eece2d7235" name="key:roadway" tag:ignore="false" tag:category="custom">
-      <notes>
-        <note>Tag key: roadway</note>
-      </notes>
-      <segment state="translated">
-        <source>roadway</source>
-        <target>Fahrbahn</target>
-      </segment>
-    </unit>
-    <unit id="t_70b2d689f467c00fd60dbd7a2875744fbc609a0a282244e76dd3987450666415" name="value:[&quot;width&quot;,&quot;&lt;1&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
-      <segment state="translated">
-        <source>&lt;1</source>
-        <target>&lt; 1 m</target>
-      </segment>
-    </unit>
-    <unit id="t_9ab4035d448c4c048f0aac3a59e5111968ea36793e1534d44010849f671f6fe0" name="value:[&quot;width&quot;,&quot;1-2&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
-      <segment state="translated">
-        <source>1-2</source>
-        <target>1–2 m</target>
-      </segment>
-    </unit>
-    <unit id="t_e9bfd3fe5e4ce7406a0547b0e94eb4bdf8b6f6d8bf0cef7395fa4fd788a3791e" name="value:[&quot;width&quot;,&quot;&gt;2&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
-      <segment state="translated">
-        <source>&gt;2</source>
-        <target>&gt; 2 m</target>
-      </segment>
-    </unit>
-    <unit id="t_dc8bc872f97ad6ac9c318eeef5201f27f205954e22e37fb204a824eeb084ac19" name="value:[&quot;lanes&quot;,&quot;&gt;2&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_e8498698b750bab2cf3c4837a8454658a6dbbd0cbc85424dfac5f13ace34fc51">
-      <segment state="translated">
-        <source>&gt;2</source>
-        <target>Mehr als 2</target>
-      </segment>
-    </unit>
-    <unit id="t_9156edb5847974f66e954113d21c3a810f1ddca8fb157477381aea77fa7f5d2c" name="key:aspect.sidewalk-asphalt" tag:ignore="false" tag:category="custom">
-      <notes>
-        <note>Tag key: aspect.sidewalk-asphalt</note>
-      </notes>
-      <segment state="initial">
-        <source>aspect.sidewalk-asphalt</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_94bc0627658477c568c7a5f69d9cf5945da4e722231dc4b2a20416cfd6f3ba22" name="key:aspect.sidewalk-concrete" tag:ignore="false" tag:category="custom">
-      <notes>
-        <note>Tag key: aspect.sidewalk-concrete</note>
-      </notes>
-      <segment state="initial">
-        <source>aspect.sidewalk-concrete</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_2cbe1142999a8931fcfe1100337ce7f149fbbdb7097b3f901b022aa9aa50a182" name="key:aspect.sidewalk-paving-stones" tag:ignore="false" tag:category="custom">
-      <notes>
-        <note>Tag key: aspect.sidewalk-paving-stones</note>
-      </notes>
-      <segment state="initial">
-        <source>aspect.sidewalk-paving-stones</source>
-        <target/>
-      </segment>
-    </unit>
     <unit id="t_14429526263d5ccd873161094c7fcaa68a56768f7a7d4c51741af8bf0ccac2ec" name="key:aspect.sidewalk-wide" tag:ignore="false" tag:category="custom">
       <notes>
         <note>Tag key: aspect.sidewalk-wide</note>
@@ -140013,210 +139935,111 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_4f3d0a42b4ee4d6c7f90609139d867475d8caf4fe15076d30c19aaff5cb8d0a0" name="key:cycleway.right.1.surface" tag:ignore="false" tag:category="custom" tag:valueRefs="t_d0d9e7afe32341b734346e4be34eb647ea2c2fae5c0862d4e9ffcf40818f3b03">
-      <notes>
-        <note>Tag key: cycleway.right.1.surface</note>
-      </notes>
-      <segment state="initial">
-        <source>cycleway.right.1.surface</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_fc6a0e7aa582d106621a88fb167e4fea466e1ea0f18565213f7b6a700c6333ea" name="key:cycleway.right.1.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_36a03f834409a8f3561d86397218fd1095fce50099bec6a3f1b0de658435b83d">
-      <notes>
-        <note>Tag key: cycleway.right.1.width</note>
-      </notes>
-      <segment state="initial">
-        <source>cycleway.right.1.width</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_63e09948241bc3d206755d2f42c088b29dd492639d3ba3d3f42cabae54eacceb" name="key:sidewalk.left.1.kerb" tag:ignore="false" tag:category="custom" tag:valueRefs="t_bde4a026bdc56ef1944f9e76aade5895fef539df9c4ffafd296e9ff977a56286">
-      <notes>
-        <note>Tag key: sidewalk.left.1.kerb</note>
-      </notes>
-      <segment state="initial">
-        <source>sidewalk.left.1.kerb</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_9aeb3245f763a6614017c64f0e21f92478714e3731d5833ec339989c468d8122" name="key:sidewalk.left.1.surface" tag:ignore="false" tag:category="custom" tag:valueRefs="t_ea6a5e8ea3c627ac10734902d0493a253a3f33bad3e66004b925060cc173afd6">
-      <notes>
-        <note>Tag key: sidewalk.left.1.surface</note>
-      </notes>
-      <segment state="initial">
-        <source>sidewalk.left.1.surface</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_ccf9f5bf62fd52f9c3c7d4e72a96798772d939ffe3514e29a025010cacb072ca" name="key:sidewalk.left.1.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_fc091c15e0f3aa03b8f8d7e129076121befab0fe0460aa299669b9b376b315ba">
-      <notes>
-        <note>Tag key: sidewalk.left.1.width</note>
-      </notes>
-      <segment state="initial">
-        <source>sidewalk.left.1.width</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_93de2048aaea649806275eeb0011d1189b7850ac82a430cabe4dc39f97cc0ff4" name="key:way.sidewalk.left.1.surface" tag:ignore="false" tag:category="custom" tag:valueRefs="t_a44d14f831f87e57c1feb1932f59232854a073b566f3e8ee9a61f3ff61fa0a4b">
-      <notes>
-        <note>Tag key: way.sidewalk.left.1.surface</note>
-      </notes>
-      <segment state="initial">
-        <source>way.sidewalk.left.1.surface</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_ddfdd3b2030cf03d4d249b7418dbe0da02b66f739840326443bfb05f1a48b032" name="key:way.sidewalk.left.1.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_20d5cda89d9d001633b102d65f6e940ec8b6ece17867020487a196ee038d9d97">
-      <notes>
-        <note>Tag key: way.sidewalk.left.1.width</note>
-      </notes>
-      <segment state="initial">
-        <source>way.sidewalk.left.1.width</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_c029b9a5db03ecce99318accb22c4b9d355dcc13da3a7fefbc5a8299ba37cbf5" name="key:way.sidewalk.left.2.surface" tag:ignore="false" tag:category="custom" tag:valueRefs="t_7ce1be580075ebc339e4e2e4f5d3e84d7e44f47b40a7c697629212887a146f23">
-      <notes>
-        <note>Tag key: way.sidewalk.left.2.surface</note>
-      </notes>
-      <segment state="initial">
-        <source>way.sidewalk.left.2.surface</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_88a5641192ce93d009afc7746e0600948c12444705991082d7964057018aef03" name="key:way.sidewalk.left.2.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_5a1b9ec81bf07fa49354dbf320452b73692f83e3f2d5a9b048c8301a925d2cb6">
-      <notes>
-        <note>Tag key: way.sidewalk.left.2.width</note>
-      </notes>
-      <segment state="initial">
-        <source>way.sidewalk.left.2.width</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_d0d9e7afe32341b734346e4be34eb647ea2c2fae5c0862d4e9ffcf40818f3b03" name="value:[&quot;cycleway.right.1.surface&quot;,&quot;concrete&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_4f3d0a42b4ee4d6c7f90609139d867475d8caf4fe15076d30c19aaff5cb8d0a0">
-      <segment state="initial">
-        <source>concrete</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_36a03f834409a8f3561d86397218fd1095fce50099bec6a3f1b0de658435b83d" name="value:[&quot;cycleway.right.1.width&quot;,&quot;1-2&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_fc6a0e7aa582d106621a88fb167e4fea466e1ea0f18565213f7b6a700c6333ea">
-      <segment state="initial">
-        <source>1-2</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_892e90c15b2d448cc70bb07b99f67dc93499728ec2f8bb9287922513594319e2" name="value:[&quot;kerb&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_ab280114f076">
-      <segment state="initial">
-        <source>0</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_ce89e856fac92af08db1bc4dce03f9821b9ec26ff11b10d9c4ded6512149ef63" name="value:[&quot;kerb&quot;,&quot;0-1&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_ab280114f076">
-      <segment state="initial">
-        <source>0-1</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_bbbbff5f2d28f1d6ab1c52792d6d6a9ebba19ebb4717fd529669dfc0fe40a39b" name="value:[&quot;kerb&quot;,&quot;1-2&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_ab280114f076">
-      <segment state="initial">
-        <source>1-2</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_d415c42715b2c640d7d05b7f8002eaf3e9c49d6f091bbf1775b8aed32f4fa521" name="value:[&quot;kerb&quot;,&quot;2-3&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_ab280114f076">
-      <segment state="initial">
-        <source>2-3</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_928c158d5625bf3be1ca9a364f9ad2939db20267f3012b3140735c53830d914a" name="value:[&quot;kerb&quot;,&quot;3-4&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_ab280114f076">
-      <segment state="initial">
-        <source>3-4</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_6c28d2263479a71d54702d79e54ee59ae848cd96e60276189b12d84145a09b34" name="value:[&quot;kerb&quot;,&quot;4-5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_ab280114f076">
-      <segment state="initial">
-        <source>4-5</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_30881127d4610126b566451bf0e4b86542f0420b0fd769f3b5601a37ec2d40c7" name="value:[&quot;kerb&quot;,&quot;&gt;5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_ab280114f076">
-      <segment state="initial">
-        <source>&gt;5</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_bde4a026bdc56ef1944f9e76aade5895fef539df9c4ffafd296e9ff977a56286" name="value:[&quot;sidewalk.left.1.kerb&quot;,&quot;1-2&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_63e09948241bc3d206755d2f42c088b29dd492639d3ba3d3f42cabae54eacceb">
-      <segment state="initial">
-        <source>1-2</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_ea6a5e8ea3c627ac10734902d0493a253a3f33bad3e66004b925060cc173afd6" name="value:[&quot;sidewalk.left.1.surface&quot;,&quot;paving_stones&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_9aeb3245f763a6614017c64f0e21f92478714e3731d5833ec339989c468d8122">
-      <segment state="initial">
-        <source>paving_stones</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_fc091c15e0f3aa03b8f8d7e129076121befab0fe0460aa299669b9b376b315ba" name="value:[&quot;sidewalk.left.1.width&quot;,&quot;80-100&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_ccf9f5bf62fd52f9c3c7d4e72a96798772d939ffe3514e29a025010cacb072ca">
-      <segment state="initial">
-        <source>80-100</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_a44d14f831f87e57c1feb1932f59232854a073b566f3e8ee9a61f3ff61fa0a4b" name="value:[&quot;way.sidewalk.left.1.surface&quot;,&quot;asphalt&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_93de2048aaea649806275eeb0011d1189b7850ac82a430cabe4dc39f97cc0ff4">
-      <segment state="initial">
-        <source>asphalt</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_20d5cda89d9d001633b102d65f6e940ec8b6ece17867020487a196ee038d9d97" name="value:[&quot;way.sidewalk.left.1.width&quot;,&quot;&lt;1&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_ddfdd3b2030cf03d4d249b7418dbe0da02b66f739840326443bfb05f1a48b032">
-      <segment state="initial">
-        <source>&lt;1</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_7ce1be580075ebc339e4e2e4f5d3e84d7e44f47b40a7c697629212887a146f23" name="value:[&quot;way.sidewalk.left.2.surface&quot;,&quot;paving_stones&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_c029b9a5db03ecce99318accb22c4b9d355dcc13da3a7fefbc5a8299ba37cbf5">
-      <segment state="initial">
-        <source>paving_stones</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_5a1b9ec81bf07fa49354dbf320452b73692f83e3f2d5a9b048c8301a925d2cb6" name="value:[&quot;way.sidewalk.left.2.width&quot;,&quot;1-2&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_88a5641192ce93d009afc7746e0600948c12444705991082d7964057018aef03">
-      <segment state="initial">
-        <source>1-2</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_2dd553799fac4da4c5b7383be8674352c2c0d0ba8f30fbbeb5b09a8a6df0d683" name="value:[&quot;width&quot;,&quot;100-150&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
-      <segment state="initial">
-        <source>100-150</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_56cfbca164328040eb52e7af6cc26488c55d95cd0a2c37bd7f29e7b753e1dbb1" name="value:[&quot;width&quot;,&quot;150-200&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
-      <segment state="initial">
-        <source>150-200</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_05d1acf0f2ee4d3d0dd60524c31997034b5f6db36d2bbd71bc85e91409d30afe" name="value:[&quot;width&quot;,&quot;80-100&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
-      <segment state="initial">
-        <source>80-100</source>
-        <target/>
-      </segment>
-    </unit>
     <unit id="t_b459c41c2c1318f3a9b89d73e53956b12481d21380f06d6e81f7510d57a62348" name="value:[&quot;width&quot;,&quot;&lt;80&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
       <segment state="initial">
         <source>&lt;80</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_ab054dd630b99607991b5a521fc93f2367b43d3b610ee7d009e45d999d48dc09" name="value:[&quot;width&quot;,&quot;&gt;200&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
+    <unit id="t_bd4c95faf67cacc9b847e2235a6c26fb9c2c7c1d1b90bd1c985d8026103dcb28" name="key:aspect.kerb-high" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: aspect.kerb-high</note>
+      </notes>
       <segment state="initial">
-        <source>&gt;200</source>
+        <source>aspect.kerb-high</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_301f7c03c548f01d63cbe8aff0a5a21303af78aca53c319ea4882709027a4934" name="key:sidewalk.left.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_42081d0714abbbe3ae4c60cbbbd1d0600645b878fd20b62435442aa26baae870 t_9767b4e1952badb1976cd55db9641d5fa73944d1d034d1186fcf78435e41e7a2">
+      <notes>
+        <note>Tag key: sidewalk.left.width</note>
+      </notes>
+      <segment state="translated">
+        <source>sidewalk.left.width</source>
+        <target>Bürgersteig links Breite</target>
+      </segment>
+    </unit>
+    <unit id="t_e2acf1476d19117e4edc14844939f39eb9226c5f232a13142125695babfbc9f4" name="key:sidewalk.right.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_968aa3597020f6d125f59557c12728844e88fb360bb1829d308423f78c17f939 t_a6f22945d7015f5371a0c2615db53dc716496288ca02464818345479c5c3bed4">
+      <notes>
+        <note>Tag key: sidewalk.right.width</note>
+      </notes>
+      <segment state="initial">
+        <source>sidewalk.right.width</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_42081d0714abbbe3ae4c60cbbbd1d0600645b878fd20b62435442aa26baae870" name="value:[&quot;sidewalk.left.width&quot;,&quot;&lt;80&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_301f7c03c548f01d63cbe8aff0a5a21303af78aca53c319ea4882709027a4934">
+      <segment state="translated">
+        <source>&lt;80</source>
+        <target>kleiner 80 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_9767b4e1952badb1976cd55db9641d5fa73944d1d034d1186fcf78435e41e7a2" name="value:[&quot;sidewalk.left.width&quot;,&quot;&gt;80&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_301f7c03c548f01d63cbe8aff0a5a21303af78aca53c319ea4882709027a4934">
+      <segment state="translated">
+        <source>&gt;80</source>
+        <target>größer 80 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_a6f22945d7015f5371a0c2615db53dc716496288ca02464818345479c5c3bed4" name="value:[&quot;sidewalk.right.width&quot;,&quot;&lt;150&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_e2acf1476d19117e4edc14844939f39eb9226c5f232a13142125695babfbc9f4">
+      <segment state="initial">
+        <source>&lt;150</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_968aa3597020f6d125f59557c12728844e88fb360bb1829d308423f78c17f939" name="value:[&quot;sidewalk.right.width&quot;,&quot;&lt;200&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_e2acf1476d19117e4edc14844939f39eb9226c5f232a13142125695babfbc9f4">
+      <segment state="initial">
+        <source>&lt;200</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_bca2ad147aff7c84322dd43a250cb3a40b1a6028d94eb7919f9e1274c7361ea8" name="value:[&quot;width&quot;,&quot;&lt;100&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
+      <segment state="initial">
+        <source>&lt;100</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_197f6abaa6acd33bdcb54904ba71befe3f8abf530d184699a7daf07e10b533de" name="value:[&quot;width&quot;,&quot;&lt;150&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
+      <segment state="initial">
+        <source>&lt;150</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_621b2731b3d3d87a45b74e372e1df8fd1fb61c5a32ffe75e9b61500bc025718b" name="value:[&quot;width&quot;,&quot;&lt;200&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
+      <segment state="initial">
+        <source>&lt;200</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_c56ce2b67136f34f6eb005c88b6eceb18f950d38ef69c62fc223c84865b37936" name="value:[&quot;height&quot;,&quot;&lt;10&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_b435e227d5dd">
+      <segment state="initial">
+        <source>&lt;10</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_1d545dbe74f04a058b6e03829e15eaab9ad1bbe200a291f053da421713caa912" name="key:kerb.left.height" tag:ignore="false" tag:category="custom" tag:valueRefs="t_53e4d4ba20a34787d63ae0e118320f06b808c97cd384893cc359cefffdcb5c02">
+      <notes>
+        <note>Tag key: kerb.left.height</note>
+      </notes>
+      <segment state="initial">
+        <source>kerb.left.height</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_604e8759ed383c0b708f5eff9124898d884d60128e0ad6d74bd3cfaa417bfc1b" name="value:[&quot;height&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_b435e227d5dd">
+      <segment state="initial">
+        <source>0</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_9e93036a77a8bccbc40651a5fa97a5353fef311803dd6bc6b5b34d51c61a4761" name="value:[&quot;height&quot;,&quot;&lt;5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_b435e227d5dd">
+      <segment state="initial">
+        <source>&lt;5</source>
+        <target/>
+      </segment>
+    </unit>
+    <unit id="t_53e4d4ba20a34787d63ae0e118320f06b808c97cd384893cc359cefffdcb5c02" name="value:[&quot;kerb.left.height&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_1d545dbe74f04a058b6e03829e15eaab9ad1bbe200a291f053da421713caa912">
+      <segment state="initial">
+        <source>0</source>
         <target/>
       </segment>
     </unit>

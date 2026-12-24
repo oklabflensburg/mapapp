@@ -237,6 +237,45 @@ final class MapEditingTest extends WebTestCase
         self::assertSame([$narrow['id']], array_column($aspects->routingAreas(['aspect.sidewalk-wide'], ['aspect.sidewalk-wide' => '<80'])['aspect.sidewalk-wide'], 'id'));
     }
 
+    public function testKerbHeightPreferenceMatchesAnyHighKerbRegardlessOfAlternatives(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->createUser('kerb-height-admin@example.test', ['admin']));
+        // One relation observes a kerb higher than 10 cm on the left side,
+        // another a nearly flush kerb on the right of the same section:
+        // unlike a sidewalk width, a low kerb elsewhere does not make the
+        // high one passable, so an "avoid higher than 6 cm" rating must
+        // penalize the section despite the comfortable right-side kerb.
+        $suffix = bin2hex(random_bytes(4));
+        $members = [['providerNodeId' => 'n'.$suffix.'1', 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n'.$suffix.'2', 'latitude' => 54.792, 'longitude' => 9.438]];
+        $high = $this->createPart($client, ['key' => 'kerb.left.height', 'value' => '<15'], $members);
+        $low = $this->createPart($client, ['key' => 'kerb.right.height', 'value' => '<3'], $members);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$high['id'], $low['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        // The 6 cm threshold (any_element) matches the 10-15 cm kerb; the
+        // low kerb on the other side neither exempts the section nor
+        // matches the threshold itself.
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $areas = $aspects->routingAreas(['aspect.kerb-high'], ['aspect.kerb-high' => '<10']);
+        self::assertSame([$high['id']], array_column($areas['aspect.kerb-high'], 'id'));
+
+        // Without a threshold selection the preference matches every
+        // observed kerb, whatever its height.
+        $any = $aspects->routingAreas(['aspect.kerb-high'])['aspect.kerb-high'];
+        self::assertContains($high['id'], array_column($any, 'id'));
+        self::assertContains($low['id'], array_column($any, 'id'));
+
+        // A pending observation never matches; approving it is what makes
+        // the corridor count.
+        foreach ($em->find(NodeGroup::class, $high['id'])->getGroupTags() as $entry) $entry->setApproved(false);
+        $em->flush();
+        self::assertSame([$low['id']], array_column($aspects->routingAreas(['aspect.kerb-high'])['aspect.kerb-high'], 'id'));
+    }
+
     public function testSelectedEnumValueMatchesOnlyTheChosenValue(): void
     {
         $client = static::createClient();

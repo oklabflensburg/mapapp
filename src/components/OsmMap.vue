@@ -13,6 +13,7 @@ import {
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
   FOCUS_ZOOM,
+  MAP_BOUNDS,
   MAP_MAX_ZOOM,
   MOVE_RENDER_DEBOUNCE_MS,
   OSM_TILE_URL,
@@ -34,8 +35,8 @@ import { useSettingsStore } from '../stores/settings'
 import { useTagKeyLabelsStore } from '../stores/tagKeyLabels'
 import { locateUser, type LocationLayers, type MapStatus } from '../map/geolocation'
 
-// When set, the map starts centered on this position instead of the visitor's
-// location and skips the locating status flow.
+// When set, the map starts centered on this position instead of the default
+// Flensburg view. The view stays locked to the Flensburg area either way.
 const props = defineProps<{
   previewCenter?: { latitude: number; longitude: number; zoom?: number }
 }>()
@@ -695,6 +696,10 @@ onMounted(() => {
   map = L.map(container.value, {
     renderer: L.canvas({ tolerance: 10 }),
     maxZoom: MAP_MAX_ZOOM,
+    // The view is hard-locked to the Flensburg area: it cannot be panned
+    // past the bounds, and zooming out stops once the bounds fill the view.
+    maxBounds: MAP_BOUNDS,
+    maxBoundsViscosity: 1.0,
   }).setView(DEFAULT_CENTER, DEFAULT_ZOOM)
   window.addEventListener('keydown', onKeydown)
 
@@ -750,10 +755,11 @@ onMounted(() => {
   // a reload of the user nodes in every connected client.
   userNodes.subscribeToUpdates()
 
+  // The view always starts on Flensburg and is never re-centered onto the
+  // visitor's position; only the locate button can move it onto a fix, and
+  // only when that fix lies inside the locked area (see geolocation.ts).
   if (props.previewCenter) {
     map.setView([props.previewCenter.latitude, props.previewCenter.longitude], props.previewCenter.zoom ?? FOCUS_ZOOM)
-  } else {
-    locationLayers = locateUser(() => map, (status) => emit('status', status), locationLayers)
   }
 })
 

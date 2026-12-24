@@ -2,6 +2,13 @@ import type * as L from 'leaflet'
 
 export const DEFAULT_CENTER: L.LatLngExpression = [54.791, 9.437] // Flensburg
 export const DEFAULT_ZOOM = 14
+// The view is locked to the Flensburg area: the map cannot be panned or
+// zoomed out beyond these bounds, and geolocation outside them never moves
+// the view away from the city.
+export const MAP_BOUNDS: [L.LatLngTuple, L.LatLngTuple] = [
+  [54.72, 9.28], // south-west
+  [54.86, 9.62], // north-east
+]
 export const LOCATION_ZOOM = 16
 // Zoom used when the URL pins the start position (?lat=&lon=&zoom=), e.g. the
 // admin node preview: close enough to recognize a building.
