@@ -87,12 +87,10 @@ function remove(index: number): void {
   rows.value.splice(index, 1)
 }
 function valueLabel(type: string, side: AspectSide, key: string, value: string): string {
-  const rawKey = `${type}.${side}.${key}`
-  const translated = labels.valueLabel(rawKey, value)
+  // The store resolves a structured key's value through the shared aspect
+  // entry, so every side/variant reuses the same value translation.
+  const translated = labels.valueLabel(`${type}.${side}.${key}`, value)
   if (translated !== value) return translated
-  // Attribute translations are shared across every indexed observation.
-  const attributeLabel = labels.valueLabel(key, value)
-  if (attributeLabel !== value) return attributeLabel
   const attribute = types.value.find(entry => entry.name === type)?.attributes.find(attribute => attribute.key === key)
   return attribute?.labels?.[value] ?? value
 }

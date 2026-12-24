@@ -1,6 +1,6 @@
 import { createI18n } from 'vue-i18n'
-import de from './locales/de'
-import en from './locales/en'
+import de from './locales/de.ts'
+import en from './locales/en.ts'
 
 export default createI18n({
   legacy: false,

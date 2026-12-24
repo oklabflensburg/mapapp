@@ -13,9 +13,34 @@ final class TagTranslationCatalog
     ) {
     }
 
+    /**
+     * Parts of a structured cross-section key (`<type>.<side>.<aspect>`,
+     * side left/center/right), or null for any other key. Structured keys
+     * carry no whole-key catalog unit: their label composes from the part
+     * units, and their values are contextual on the aspect part alone, so
+     * `kerb.left.height` and `kerb.right.height` share the entries for
+     * "kerb", "left"/"right" and "height".
+     *
+     * @return array{type: string, side: string, aspect: string}|null
+     */
+    public static function structuredKeyParts(string $key): ?array
+    {
+        if (preg_match('/^([^\.\s]+)\.(left|right|center)\.([^\.\s]+)$/u', $key, $matches) !== 1 || \strlen($key) > 255) {
+            return null;
+        }
+
+        return ['type' => $matches[1], 'side' => $matches[2], 'aspect' => $matches[3]];
+    }
+
+    /** Key a value's contextual unit belongs to: the aspect of a structured key, else the key itself. */
+    public static function valueContextKey(string $key): string
+    {
+        return self::structuredKeyParts($key)['aspect'] ?? $key;
+    }
+
     public static function valueId(string $key, string $value): string
     {
-        return 'value:'.json_encode([$key, $value], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return 'value:'.json_encode([self::valueContextKey($key), $value], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     /** @return array{labels: array<string, string>, values: array<string, string>} */

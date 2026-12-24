@@ -1,13 +1,22 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { AppLocale } from './settings'
-import i18n from '../i18n'
+import i18n from '../i18n/index.ts'
+import { parseAspectKey } from '../lib/crossSection.ts'
 
 // Last-resort display version of a raw tag key. Keep in sync with
 // TagKeyLabeler::prettify (backend) — unknown keys never render with
 // underscores.
 export function prettifyTagKey(key: string): string {
   return key.replaceAll('_', ' ')
+}
+
+// Catalog unit name of a value in its key's context. Values of structured
+// cross-section keys (kerb.left.height) are contextual on the aspect part
+// alone, so every side/variant shares one entry. Keep in sync with
+// TagTranslationCatalog::valueId (backend).
+export function tagValueId(key: string, value: string): string {
+  return JSON.stringify([parseAspectKey(key)?.aspect ?? key, value])
 }
 
 // File-backed key and contextual value labels, shared with EasyAdmin.
@@ -58,12 +67,21 @@ export const useTagKeyLabelsStore = defineStore('tagKeyLabels', () => {
   }
 
   function label(key: string): string {
+    // Structured cross-section keys (kerb.left.height) have no entry of their
+    // own: their label composes from the reusable part entries (kerb, left,
+    // height), mirroring TagKeyLabeler::label (backend).
+    const parts = parseAspectKey(key)
+    if (parts) {
+      return [parts.type, parts.side, parts.aspect]
+        .map(part => Object.hasOwn(labels.value, part) ? labels.value[part]! : prettifyTagKey(part))
+        .join(' ')
+    }
     return Object.hasOwn(labels.value, key) ? labels.value[key]! : prettifyTagKey(key)
   }
 
   function valueLabel(key: string, value: string): string {
     if (value === 'yes' || value === 'no') return i18n.global.t(`tagValues.${value}`)
-    const id = JSON.stringify([key, value])
+    const id = tagValueId(key, value)
     if (Object.hasOwn(values.value, id)) return values.value[id]!
     return value
   }

@@ -41,8 +41,14 @@ final class SyncTagTranslationsCommand extends Command
     {
         $entries = [];
         $addKey = static function (string $key, string $category) use (&$entries): void {
-            $id = 'key:'.$key;
-            $entries[$id] = ['source' => TagKeyLabeler::prettify($key), 'note' => 'Tag key: '.$key, 'category' => ($entries[$id]['category'] ?? null) === 'osm' ? 'osm' : $category];
+            // Structured cross-section keys (kerb.left.height) contribute
+            // reusable part units instead of one entry per side/aspect
+            // combination: kerb, left and height are shared by every variant.
+            $parts = TagTranslationCatalog::structuredKeyParts($key);
+            foreach ($parts !== null ? [$parts['type'], $parts['side'], $parts['aspect']] : [$key] as $name) {
+                $id = 'key:'.$name;
+                $entries[$id] = ['source' => TagKeyLabeler::prettify($name), 'note' => 'Tag key: '.$name, 'category' => ($entries[$id]['category'] ?? null) === 'osm' ? 'osm' : $category];
+            }
         };
         $addPair = static function (string $key, string $value, string $category) use (&$entries, $addKey): void {
             $addKey($key, $category);
@@ -103,7 +109,9 @@ final class SyncTagTranslationsCommand extends Command
         foreach (TagKeyLabeler::SUPPORTED_LOCALES as $locale) {
             $localized = $entries;
             foreach ($legacy as $label) {
-                if ($label->getLocale() === $locale && $label->getLabel() !== '') {
+                // Structured keys label from their parts; a whole-key legacy
+                // label has no unit to import into.
+                if ($label->getLocale() === $locale && $label->getLabel() !== '' && TagTranslationCatalog::structuredKeyParts($label->getKey()) === null) {
                     $localized['key:'.$label->getKey()] = ['source' => TagKeyLabeler::prettify($label->getKey()), 'note' => 'Imported legacy label', 'target' => $label->getLabel(), 'category' => $localized['key:'.$label->getKey()]['category'] ?? 'custom'];
                 }
             }

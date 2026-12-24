@@ -291,6 +291,23 @@ untranslated keys replace underscores with spaces (`tactile_paving` becomes
 `tactile paving`). Untranslated values remain verbatim, including names, URLs,
 numbers and free text. There is no database override for translated labels.
 
+### Structured keys split into reusable parts
+
+Structured cross-section keys follow the `<type>.<side>.<aspect>` grammar
+(side `left`, `center` or `right`), for example `kerb.left.height`. They have
+**no catalog unit of their own**: instead of one entry per variant, generation
+collects one unit per part (`key:kerb`, `key:left`, `key:height`), and those
+parts are reused by every combination. Their values are contextual on the
+aspect part alone: `value:["height","0"]` serves `kerb.left.height`,
+`kerb.right.height` and every other variant equally.
+
+Display labels compose from the part labels joined with spaces, falling back
+per part (`sidewalk.center.width` becomes `sidewalk center width` until its
+parts are translated). Whole-key translation proposals for structured keys are
+not publishable; the admin review publishes their value proposals into the
+shared aspect context. Dotted keys outside the grammar, such as the route
+preference key `aspect.kerb-high`, stay atomic single entries.
+
 ### How catalog entries work
 
 Each `<unit>` represents either a key or a value in the context of its key:
@@ -298,7 +315,9 @@ Each `<unit>` represents either a key or a value in the context of its key:
 | Unit `name` | Meaning |
 | --- | --- |
 | `key:wheelchair` | Label for the key `wheelchair` |
+| `key:kerb` | Reusable part label; composed into every structured key that contains `kerb` |
 | `value:["wheelchair","yes"]` | Label for the value `yes` under `wheelchair` |
+| `value:["height","0"]` | Shared value label for every structured key with aspect `height` |
 | `value:["name","yes"]` | Separate label for the value `yes` under `name` |
 
 Generation also writes reciprocal references using the namespace

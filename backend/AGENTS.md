@@ -93,8 +93,20 @@ Three specifics worth spelling out, because they are easy to get wrong:
 - Resolve through `App\Service\TagKeyLabeler` (`label` and `valueLabel`).
   Unknown keys replace underscores with spaces; unknown values stay verbatim.
   Raw identifiers must stay unchanged in storage, APIs and edit inputs.
-- Unit names are `key:<raw key>` or `value:<JSON array of raw key and value>`.
-  Use `TagTranslationCatalog::valueId()` to build value identifiers.
+- Structured cross-section keys (`<type>.<side>.<aspect>`, side
+  left/center/right — see `TagTranslationCatalog::structuredKeyParts`) have no
+  whole-key unit. Sync collects one `key:<part>` unit per part, reused by every
+  variant; values are contextual on the aspect part alone because
+  `TagTranslationCatalog::valueId()` maps a structured key through
+  `valueContextKey()`. Labels compose the part labels joined with spaces, per
+  part fallback (`TagKeyLabeler::label`, mirrored by the frontend
+  `tagKeyLabels` store). `ObservationTranslations::publish` drops whole-key
+  proposals for structured keys; their value proposals publish into the shared
+  aspect context. Dotted keys outside the grammar (route preference keys such
+  as `aspect.kerb-high`) stay atomic.
+- Unit names are `key:<raw key>` or `value:<JSON array of the value's context
+  key and value>`. Use `TagTranslationCatalog::valueId()` to build value
+  identifiers.
 - Generation writes `tag:keyRef` on contextual value units and `tag:valueRefs`
   (space-separated unit IDs) on key units, using `urn:accessapp:tag-references:1`.
   Sync rebuilds both directions from all retained pairs; target edits preserve

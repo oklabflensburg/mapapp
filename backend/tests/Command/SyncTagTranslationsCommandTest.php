@@ -201,6 +201,58 @@ final class SyncTagTranslationsCommandTest extends KernelTestCase
         }
     }
 
+    public function testStructuredKeysSyncReusablePartUnitsAndSharedAspectValues(): void
+    {
+        $directory = sys_get_temp_dir().'/tag-structured-'.bin2hex(random_bytes(8));
+        mkdir($directory);
+        foreach (['en', 'de'] as $locale) {
+            copy(\dirname(__DIR__).'/Fixtures/tag-translations/tags.'.$locale.'.xlf', $directory.'/tags.'.$locale.'.xlf');
+        }
+        $pairs = $directory.'/pairs.tsv';
+        file_put_contents($pairs, "1\tkerb.left.height\t0\n1\tkerb.right.height\t<15\n");
+        try {
+            $catalog = new TagTranslationCatalog($directory);
+            $editor = static::getContainer()->get(TagTranslationCatalogEditor::class);
+            $tester = new CommandTester(new SyncTagTranslationsCommand(
+                static::getContainer()->get(EntityManagerInterface::class), $catalog, $editor, static::getContainer()->get(AspectCatalog::class),
+            ));
+            self::assertSame(0, $tester->execute(['--pairs' => $pairs]));
+            foreach (['en', 'de'] as $locale) {
+                $units = [];
+                $document = new \DOMDocument();
+                $document->load($catalog->path($locale));
+                foreach ($document->getElementsByTagNameNS('urn:oasis:names:tc:xliff:document:2.0', 'unit') as $unit) {
+                    $units[$unit->getAttribute('name')] = $unit;
+                }
+                // Part units replace one entry per side/aspect combination.
+                foreach (['key:kerb', 'key:left', 'key:right', 'key:height'] as $name) {
+                    self::assertArrayHasKey($name, $units);
+                }
+                self::assertArrayNotHasKey('key:kerb.left.height', $units);
+                self::assertArrayNotHasKey('key:kerb.right.height', $units);
+                // Values share the aspect context, so both sides reference key:height.
+                $zero = TagTranslationCatalog::valueId('kerb.left.height', '0');
+                $high = TagTranslationCatalog::valueId('kerb.right.height', '<15');
+                self::assertSame(TagTranslationCatalog::valueId('height', '0'), $zero);
+                self::assertArrayHasKey($zero, $units);
+                self::assertArrayHasKey($high, $units);
+                self::assertSame($units['key:height']->getAttribute('id'), $units[$zero]->getAttributeNS('urn:accessapp:tag-references:1', 'keyRef'));
+                self::assertSame($units['key:height']->getAttribute('id'), $units[$high]->getAttributeNS('urn:accessapp:tag-references:1', 'keyRef'));
+            }
+            // A repeated sync adds nothing and keeps part translations.
+            $editor->updateTarget($catalog->path('de'), 'de', 'key:height', 'Höhe', '');
+            $before = file_get_contents($catalog->path('de'));
+            self::assertSame(0, $tester->execute(['--pairs' => $pairs]));
+            self::assertSame($before, file_get_contents($catalog->path('de')));
+            self::assertSame('Höhe', $catalog->labels('de')['labels']['height']);
+        } finally {
+            foreach (glob($directory.'/*') as $path) {
+                unlink($path);
+            }
+            rmdir($directory);
+        }
+    }
+
     public function testGenerationClassifiesSourcesAndRemovesRedundantValueNotes(): void
     {
         $suffix = bin2hex(random_bytes(8));

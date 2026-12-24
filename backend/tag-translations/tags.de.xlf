@@ -83879,7 +83879,7 @@ Errichtet A.D. 1888</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d" name="key:width" tag:ignore="false" tag:category="osm" tag:valueRefs="t_061c7e5733052e192a793306f242514a30d3795eb022dfe9b922522766ce2ce0 t_06f26f8e02e5f5cbe8ee35be852aaefc13ec1c69ee5116836ce80fbc9b44261a t_07ac4442e3e47289b35265bd66fea49b139ea64c3e11c749c20444e963c74dea t_09c44414d7065de0cf7979bb951df1c865515008ac7e91d0322edfe2363a9439 t_0b7d45db48a988855e5a35cfc40c75454c63897d566f0531aa66ee3af6428ed6 t_0c7df7028f743260a0419d94a4d325018215ae13236d8e947e3088696639e94d t_0f60dcee5144d2fe2a8472ee02613181c1dfc35e9f44e80c15fbbb8816b298a5 t_1223199b077e7df743a9efae136b93b4e0d3f5cc47173fa03c659d3b3608521c t_13844832eda5deea402d62d20d6d1d3ef8fc143820fa50e4829ba889154ce6d2 t_144ac57177fa577ba7e75368e39ea25c5b63702c085cf3479c607018eeb2c3df t_169466a294502cdc352c0260c4271862910186404423d37e7d683a2be9812cdc t_197f6abaa6acd33bdcb54904ba71befe3f8abf530d184699a7daf07e10b533de t_1e86a8fac3a37b140952b12ed9af8756cd7cb827ed93aef297f7c570a3edec47 t_28a4a07cd5fe41953de4e14a15f5ad0a23be6a17649855192cb894144aedf9bd t_305e3fc5d29a6d476b386a9e83022519c0dc029e370443489457e9360bb94a87 t_30ce57df0a7163ed2cee8dd514218c1ec547390269963e146d3ff04a7b1fffec t_3107faf5192459c3b553ec3a177fe27cea965f590a98fdfff075a4ba41fb40e9 t_336b361023d00fdb3f6ef1b8d428f4fc29ced6d4f55012734c71595c34225cd1 t_35bc442c6bf21e3a875e24a10f750f25ef46b0df4ec9b576b188d3d76678e6a1 t_383163a25a91b664fc2780467ee0b272c0a539fdaef73466d32ee4fc8f1afa65 t_38b2c68f48d3931668fd4163ba6f44fc0c177b8f18f45975576c4d3ea0c3c3ea t_3aa26bc65b519b96bb72105942aaa763ef37fab3b000a06cfdd1c136547fc070 t_3e5b73d84f3147e4bc5bfd74ed2cfc37a7615dca4a11bcbaa2bf0c3448871493 t_3e70e3bed6739b4add9637ea2e798d4c0699019e4eec582ac4b468ae2edfe4e8 t_44bc4e8bd7c87be36c98bcd7ea7bdd09a1c85f3ad8f3d5e6b1ea047b11e66f01 t_469a717098b790cbb86b398dea66a18f948cff4562ee4a0cd22a550db517a2f2 t_4d59eda83366309f59b9d64cfe58843287d2244a7549be93906ffd5acc16294e t_506c4d3422309c7b0ab2085a52ab2a2b749e5a72222719a14621e08419064fef t_54c2d7a5714999e1fcfa218a47be1f5103dcc61ac313a053afc34fdb20a0d193 t_57ecd2ebffb268408ba0cd67bb483a25984cdf89c6b20fdb0f3afdea90c8d0fa t_621b2731b3d3d87a45b74e372e1df8fd1fb61c5a32ffe75e9b61500bc025718b t_64bdc7d8bff886ee16a3db790701af234c5c778fc09899a4b91c864968813175 t_672781f950d0425a1df1318736b0d253c208d4ecb6218a6e9b944805d6006ad6 t_679c63b773949391405865b069f808e3601097a2ff747d95282a8c1eb29986b7 t_69926dc9f1dab3c74246eb5121ed6c0d9f94b45f88117828ac522d14047c46fd t_71f8696e9b9cf8653e6bb216f4f672c0155291e224804f7b94c6929de14ac8aa t_74573c6473062fc19a5462bce0c034720d8be7ecbee266247784bf89dcc1cbc9 t_83a42b9cea05baa8850269c9ebf1a4fef6e5e739c4c77f0917ca7b2831bd59ed t_849e490e06e4f1f36133604a642e492b2e4ac68e9a8fc70dbd6f8a099f10e39c t_8c906cd47f51c10262b5b919899db5579f3d6854cb03febe44c693ca1b1f2eaa t_9042a3a2ef39b2e206fb467b61c13d1d2f155705b415d2c829bac4603ee0826c t_9b9ec810fc56a1ea159192fb978fb42b6c45a7d80a72d06685db1e1f30cdd9fa t_a5d87983643639bb755e06bc20ab203573f5889ad4a861fc2c45a867ae47c6dc t_a607adc6e4b391e56a3d3246e03a4e87ee5ab0237329f27a40859c875e32f055 t_afbb1f9896349596c4f041c1e42069e4228eb1b1511cc2770c5a93f54c7d4b47 t_b17c620f23f239231cd90419c9aac4d8c7d0d4b8b312c100d53897d5183f1bac t_b22333fd6e1ab07e9e51c84e9fa947fec8f112f19c1ae401cd02a0b5f9523473 t_b42392592a6f5c920ac8b78966cdde78f36b1fcf010b2d8bb0e1cd558b955a2b t_b459c41c2c1318f3a9b89d73e53956b12481d21380f06d6e81f7510d57a62348 t_b5ab82a0dcd1c9f07ddc2afdbddd978111e8f627597c0398b48209a5e9e29cf8 t_b694c8dc9f84ac18a6dd752cac75223f907c55e36f572b0ff8f159b17cc09a8b t_ba1230ce1cdde3f76795ac8b1d92b378028b09b0db9cf1bf5effb8cad3066030 t_bc60995d9857f1510ea793dbe8e3d86dea65fa2b5f51d77473b7b9338c8c9e40 t_bca2ad147aff7c84322dd43a250cb3a40b1a6028d94eb7919f9e1274c7361ea8 t_bf8d1361aab0b7a4d72a6bb1e59d13a1bcc821f093944351400bb02fce1ce849 t_c0216161c17881311a00ebdc4af3bcbc5489edf0f188a69373d02bbe79f44b6c t_c1767bc4cbbe0ce717f7fe21d59bab158be000ba04f4a64460e3b25e9181605c t_c4328f9d2d6e06f49aaee2cc15b8d7f5fef8f16ba9cee2f610721889ed871559 t_d3997f8e3604879dcb44131e6922b299721405fb3f22a42e1f3e0fb84840fe32 t_d429056fec45aa1ecdf371afc433ccf2ead17a44137158aaa37275bae6c9b621 t_d49df932ba636bc5b47858e096d83eb6b38346f5573f3c280095bfed76f3e083 t_d4f4870be8a481410336055037e2f74999c8db3163408b2e8317243dda4f3b97 t_d61314d7c66042defc00bb0bacf3b3c7572757189c48d264bd61055b479e7241 t_deb813e3f7dd4b77c13592846a2cc643bd28e0d9be70f0a2e18977c63674a6e6 t_e613f969c9ccba8a43f7f289d2cc66feb4b837357ab7621f5a85cf906e622051 t_e9e8fda1c7addaf6d76b785054ff363e0cfa024c97736f024a2f3f281ad4025d t_eb38ab7db10d8701bc73dbfefefc52f2562692a444a6b13bf9757af0a1a8d412 t_ed403936cdf472f2b3afffc9d98dab5d69962a27cacd7dee73916a8bdefa5441 t_f22d0d95e753915b2b364e62f566075165461f956cdda1a5742bfe63ede571bb t_f58a7e397773a5e056261d3e2e93b3ec3fc5bc5e2fb67aa71570b572db0f39ab t_f7ad6fc1a6c8f6ce5df7067d75393669598f227686409414485604ac1b9c4a42 t_f84e3fb8343f8339efe06b9254b73ab9e6a841b7ab22661d2dd5435c06d18d35 t_f9d9077b48d061e7d27f8d4efbf959bb0624eb5abfafb8d783db9b79de788c8b t_fc547a65494d530b686ada048ff2ecba59e6bab45ae39207d56a2fbaf78804b9 t_ff47f0a04eca6dd4bf305d04075c8183012b79967465a2b8d0f636e878b69b17">
+    <unit id="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d" name="key:width" tag:ignore="false" tag:category="osm" tag:valueRefs="t_061c7e5733052e192a793306f242514a30d3795eb022dfe9b922522766ce2ce0 t_06f26f8e02e5f5cbe8ee35be852aaefc13ec1c69ee5116836ce80fbc9b44261a t_07ac4442e3e47289b35265bd66fea49b139ea64c3e11c749c20444e963c74dea t_09c44414d7065de0cf7979bb951df1c865515008ac7e91d0322edfe2363a9439 t_0b7d45db48a988855e5a35cfc40c75454c63897d566f0531aa66ee3af6428ed6 t_0c7df7028f743260a0419d94a4d325018215ae13236d8e947e3088696639e94d t_0f60dcee5144d2fe2a8472ee02613181c1dfc35e9f44e80c15fbbb8816b298a5 t_1223199b077e7df743a9efae136b93b4e0d3f5cc47173fa03c659d3b3608521c t_13844832eda5deea402d62d20d6d1d3ef8fc143820fa50e4829ba889154ce6d2 t_144ac57177fa577ba7e75368e39ea25c5b63702c085cf3479c607018eeb2c3df t_169466a294502cdc352c0260c4271862910186404423d37e7d683a2be9812cdc t_197f6abaa6acd33bdcb54904ba71befe3f8abf530d184699a7daf07e10b533de t_1e86a8fac3a37b140952b12ed9af8756cd7cb827ed93aef297f7c570a3edec47 t_28a4a07cd5fe41953de4e14a15f5ad0a23be6a17649855192cb894144aedf9bd t_305e3fc5d29a6d476b386a9e83022519c0dc029e370443489457e9360bb94a87 t_30ce57df0a7163ed2cee8dd514218c1ec547390269963e146d3ff04a7b1fffec t_3107faf5192459c3b553ec3a177fe27cea965f590a98fdfff075a4ba41fb40e9 t_336b361023d00fdb3f6ef1b8d428f4fc29ced6d4f55012734c71595c34225cd1 t_35bc442c6bf21e3a875e24a10f750f25ef46b0df4ec9b576b188d3d76678e6a1 t_383163a25a91b664fc2780467ee0b272c0a539fdaef73466d32ee4fc8f1afa65 t_38b2c68f48d3931668fd4163ba6f44fc0c177b8f18f45975576c4d3ea0c3c3ea t_3aa26bc65b519b96bb72105942aaa763ef37fab3b000a06cfdd1c136547fc070 t_3e5b73d84f3147e4bc5bfd74ed2cfc37a7615dca4a11bcbaa2bf0c3448871493 t_3e70e3bed6739b4add9637ea2e798d4c0699019e4eec582ac4b468ae2edfe4e8 t_44bc4e8bd7c87be36c98bcd7ea7bdd09a1c85f3ad8f3d5e6b1ea047b11e66f01 t_469a717098b790cbb86b398dea66a18f948cff4562ee4a0cd22a550db517a2f2 t_4d59eda83366309f59b9d64cfe58843287d2244a7549be93906ffd5acc16294e t_506c4d3422309c7b0ab2085a52ab2a2b749e5a72222719a14621e08419064fef t_54c2d7a5714999e1fcfa218a47be1f5103dcc61ac313a053afc34fdb20a0d193 t_57ecd2ebffb268408ba0cd67bb483a25984cdf89c6b20fdb0f3afdea90c8d0fa t_621b2731b3d3d87a45b74e372e1df8fd1fb61c5a32ffe75e9b61500bc025718b t_64bdc7d8bff886ee16a3db790701af234c5c778fc09899a4b91c864968813175 t_672781f950d0425a1df1318736b0d253c208d4ecb6218a6e9b944805d6006ad6 t_679c63b773949391405865b069f808e3601097a2ff747d95282a8c1eb29986b7 t_69926dc9f1dab3c74246eb5121ed6c0d9f94b45f88117828ac522d14047c46fd t_71f8696e9b9cf8653e6bb216f4f672c0155291e224804f7b94c6929de14ac8aa t_74573c6473062fc19a5462bce0c034720d8be7ecbee266247784bf89dcc1cbc9 t_764d499b8f77813e72006da149c708fa6d7e4aa8f2e52a98de39bb732825eb43 t_83a42b9cea05baa8850269c9ebf1a4fef6e5e739c4c77f0917ca7b2831bd59ed t_849e490e06e4f1f36133604a642e492b2e4ac68e9a8fc70dbd6f8a099f10e39c t_8c906cd47f51c10262b5b919899db5579f3d6854cb03febe44c693ca1b1f2eaa t_9042a3a2ef39b2e206fb467b61c13d1d2f155705b415d2c829bac4603ee0826c t_9b9ec810fc56a1ea159192fb978fb42b6c45a7d80a72d06685db1e1f30cdd9fa t_a5d87983643639bb755e06bc20ab203573f5889ad4a861fc2c45a867ae47c6dc t_a607adc6e4b391e56a3d3246e03a4e87ee5ab0237329f27a40859c875e32f055 t_afbb1f9896349596c4f041c1e42069e4228eb1b1511cc2770c5a93f54c7d4b47 t_b17c620f23f239231cd90419c9aac4d8c7d0d4b8b312c100d53897d5183f1bac t_b22333fd6e1ab07e9e51c84e9fa947fec8f112f19c1ae401cd02a0b5f9523473 t_b42392592a6f5c920ac8b78966cdde78f36b1fcf010b2d8bb0e1cd558b955a2b t_b459c41c2c1318f3a9b89d73e53956b12481d21380f06d6e81f7510d57a62348 t_b5ab82a0dcd1c9f07ddc2afdbddd978111e8f627597c0398b48209a5e9e29cf8 t_b694c8dc9f84ac18a6dd752cac75223f907c55e36f572b0ff8f159b17cc09a8b t_ba1230ce1cdde3f76795ac8b1d92b378028b09b0db9cf1bf5effb8cad3066030 t_bc60995d9857f1510ea793dbe8e3d86dea65fa2b5f51d77473b7b9338c8c9e40 t_bca2ad147aff7c84322dd43a250cb3a40b1a6028d94eb7919f9e1274c7361ea8 t_bf8d1361aab0b7a4d72a6bb1e59d13a1bcc821f093944351400bb02fce1ce849 t_c0216161c17881311a00ebdc4af3bcbc5489edf0f188a69373d02bbe79f44b6c t_c1767bc4cbbe0ce717f7fe21d59bab158be000ba04f4a64460e3b25e9181605c t_c4328f9d2d6e06f49aaee2cc15b8d7f5fef8f16ba9cee2f610721889ed871559 t_d3997f8e3604879dcb44131e6922b299721405fb3f22a42e1f3e0fb84840fe32 t_d429056fec45aa1ecdf371afc433ccf2ead17a44137158aaa37275bae6c9b621 t_d49df932ba636bc5b47858e096d83eb6b38346f5573f3c280095bfed76f3e083 t_d4f4870be8a481410336055037e2f74999c8db3163408b2e8317243dda4f3b97 t_d61314d7c66042defc00bb0bacf3b3c7572757189c48d264bd61055b479e7241 t_deb813e3f7dd4b77c13592846a2cc643bd28e0d9be70f0a2e18977c63674a6e6 t_e613f969c9ccba8a43f7f289d2cc66feb4b837357ab7621f5a85cf906e622051 t_e9e8fda1c7addaf6d76b785054ff363e0cfa024c97736f024a2f3f281ad4025d t_eb38ab7db10d8701bc73dbfefefc52f2562692a444a6b13bf9757af0a1a8d412 t_ed403936cdf472f2b3afffc9d98dab5d69962a27cacd7dee73916a8bdefa5441 t_f22d0d95e753915b2b364e62f566075165461f956cdda1a5742bfe63ede571bb t_f58a7e397773a5e056261d3e2e93b3ec3fc5bc5e2fb67aa71570b572db0f39ab t_f7ad6fc1a6c8f6ce5df7067d75393669598f227686409414485604ac1b9c4a42 t_f84e3fb8343f8339efe06b9254b73ab9e6a841b7ab22661d2dd5435c06d18d35 t_f9d9077b48d061e7d27f8d4efbf959bb0624eb5abfafb8d783db9b79de788c8b t_fc547a65494d530b686ada048ff2ecba59e6bab45ae39207d56a2fbaf78804b9 t_ff47f0a04eca6dd4bf305d04075c8183012b79967465a2b8d0f636e878b69b17">
       <notes>
         <note>Tag key: width</note>
       </notes>
@@ -139936,9 +139936,9 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
       </segment>
     </unit>
     <unit id="t_b459c41c2c1318f3a9b89d73e53956b12481d21380f06d6e81f7510d57a62348" name="value:[&quot;width&quot;,&quot;&lt;80&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
-      <segment state="initial">
+      <segment state="translated">
         <source>&lt;80</source>
-        <target/>
+        <target>kleiner 80 cm</target>
       </segment>
     </unit>
     <unit id="t_bd4c95faf67cacc9b847e2235a6c26fb9c2c7c1d1b90bd1c985d8026103dcb28" name="key:aspect.kerb-high" tag:ignore="false" tag:category="custom">
@@ -139947,48 +139947,6 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
       </notes>
       <segment state="initial">
         <source>aspect.kerb-high</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_301f7c03c548f01d63cbe8aff0a5a21303af78aca53c319ea4882709027a4934" name="key:sidewalk.left.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_42081d0714abbbe3ae4c60cbbbd1d0600645b878fd20b62435442aa26baae870 t_9767b4e1952badb1976cd55db9641d5fa73944d1d034d1186fcf78435e41e7a2">
-      <notes>
-        <note>Tag key: sidewalk.left.width</note>
-      </notes>
-      <segment state="translated">
-        <source>sidewalk.left.width</source>
-        <target>Bürgersteig links Breite</target>
-      </segment>
-    </unit>
-    <unit id="t_e2acf1476d19117e4edc14844939f39eb9226c5f232a13142125695babfbc9f4" name="key:sidewalk.right.width" tag:ignore="false" tag:category="custom" tag:valueRefs="t_968aa3597020f6d125f59557c12728844e88fb360bb1829d308423f78c17f939 t_a6f22945d7015f5371a0c2615db53dc716496288ca02464818345479c5c3bed4">
-      <notes>
-        <note>Tag key: sidewalk.right.width</note>
-      </notes>
-      <segment state="initial">
-        <source>sidewalk.right.width</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_42081d0714abbbe3ae4c60cbbbd1d0600645b878fd20b62435442aa26baae870" name="value:[&quot;sidewalk.left.width&quot;,&quot;&lt;80&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_301f7c03c548f01d63cbe8aff0a5a21303af78aca53c319ea4882709027a4934">
-      <segment state="translated">
-        <source>&lt;80</source>
-        <target>kleiner 80 cm</target>
-      </segment>
-    </unit>
-    <unit id="t_9767b4e1952badb1976cd55db9641d5fa73944d1d034d1186fcf78435e41e7a2" name="value:[&quot;sidewalk.left.width&quot;,&quot;&gt;80&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_301f7c03c548f01d63cbe8aff0a5a21303af78aca53c319ea4882709027a4934">
-      <segment state="translated">
-        <source>&gt;80</source>
-        <target>größer 80 cm</target>
-      </segment>
-    </unit>
-    <unit id="t_a6f22945d7015f5371a0c2615db53dc716496288ca02464818345479c5c3bed4" name="value:[&quot;sidewalk.right.width&quot;,&quot;&lt;150&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_e2acf1476d19117e4edc14844939f39eb9226c5f232a13142125695babfbc9f4">
-      <segment state="initial">
-        <source>&lt;150</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_968aa3597020f6d125f59557c12728844e88fb360bb1829d308423f78c17f939" name="value:[&quot;sidewalk.right.width&quot;,&quot;&lt;200&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_e2acf1476d19117e4edc14844939f39eb9226c5f232a13142125695babfbc9f4">
-      <segment state="initial">
-        <source>&lt;200</source>
         <target/>
       </segment>
     </unit>
@@ -140016,15 +139974,6 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_1d545dbe74f04a058b6e03829e15eaab9ad1bbe200a291f053da421713caa912" name="key:kerb.left.height" tag:ignore="false" tag:category="custom" tag:valueRefs="t_53e4d4ba20a34787d63ae0e118320f06b808c97cd384893cc359cefffdcb5c02">
-      <notes>
-        <note>Tag key: kerb.left.height</note>
-      </notes>
-      <segment state="initial">
-        <source>kerb.left.height</source>
-        <target/>
-      </segment>
-    </unit>
     <unit id="t_604e8759ed383c0b708f5eff9124898d884d60128e0ad6d74bd3cfaa417bfc1b" name="value:[&quot;height&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_b435e227d5dd">
       <segment state="initial">
         <source>0</source>
@@ -140037,10 +139986,28 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_53e4d4ba20a34787d63ae0e118320f06b808c97cd384893cc359cefffdcb5c02" name="value:[&quot;kerb.left.height&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_1d545dbe74f04a058b6e03829e15eaab9ad1bbe200a291f053da421713caa912">
+    <unit id="t_cc867709db57ef50f726f90045ace9317a25f7ab58bf83cbe32b1cf91103e807" name="key:left" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: left</note>
+      </notes>
+      <segment state="translated">
+        <source>left</source>
+        <target>links</target>
+      </segment>
+    </unit>
+    <unit id="t_b2e6ec195f98db9766af10f2e7753dec1d8f3700fd2a18b756a4991e50300d8b" name="key:right" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: right</note>
+      </notes>
       <segment state="initial">
-        <source>0</source>
+        <source>right</source>
         <target/>
+      </segment>
+    </unit>
+    <unit id="t_764d499b8f77813e72006da149c708fa6d7e4aa8f2e52a98de39bb732825eb43" name="value:[&quot;width&quot;,&quot;&gt;80&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_810f240f6b1a3be5c7355865169773943f7acd6e7a1ef437bac663418623c31d">
+      <segment state="translated">
+        <source>&gt;80</source>
+        <target>größer 80 cm</target>
       </segment>
     </unit>
   </file>

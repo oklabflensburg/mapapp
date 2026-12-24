@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import i18n from '../i18n'
+import i18n from '../i18n/index.ts'
 import { useAuthStore } from './auth'
 
 export type AppLocale = 'en' | 'de'

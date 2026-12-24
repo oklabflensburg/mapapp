@@ -23,7 +23,17 @@ final class TagKeyLabeler implements ResetInterface
 
     public function label(string $key, ?string $locale = null): string
     {
-        return $this->translationsForLocale($locale ?? $this->localeSwitcher->getLocale())['labels'][$key] ?? self::prettify($key);
+        $labels = $this->translationsForLocale($locale ?? $this->localeSwitcher->getLocale())['labels'];
+        // Structured keys (`kerb.left.height`) have no whole-key unit; their
+        // label composes from the reusable part entries (kerb, left, height).
+        if (($parts = TagTranslationCatalog::structuredKeyParts($key)) !== null) {
+            return implode(' ', array_map(
+                static fn (string $part): string => $labels[$part] ?? self::prettify($part),
+                [$parts['type'], $parts['side'], $parts['aspect']],
+            ));
+        }
+
+        return $labels[$key] ?? self::prettify($key);
     }
 
     public function valueLabel(string $key, string $value, ?string $locale = null): string

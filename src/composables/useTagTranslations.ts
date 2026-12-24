@@ -1,5 +1,5 @@
 import { useSettingsStore } from '../stores/settings'
-import { useTagKeyLabelsStore } from '../stores/tagKeyLabels'
+import { useTagKeyLabelsStore, tagValueId } from '../stores/tagKeyLabels'
 import { translationId as translationIdFor, type TagRow } from '../lib/tagDrafts'
 
 // Owns the per-row translation drafts of the observation editor: the
@@ -20,7 +20,7 @@ export function useTagTranslations(fixedVocabulary: (row: TagRow, kind: 'key' | 
   function catalogTranslation(row: TagRow, kind: 'key' | 'value'): string {
     return kind === 'key'
       ? tagKeyLabels.labels[row.key.trim()] ?? ''
-      : tagKeyLabels.values[JSON.stringify([row.key.trim(), row.value])] ?? ''
+      : tagKeyLabels.values[tagValueId(row.key.trim(), row.value)] ?? ''
   }
 
   function translationText(row: TagRow, kind: 'key' | 'value'): string {
