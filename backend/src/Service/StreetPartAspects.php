@@ -36,14 +36,71 @@ final class StreetPartAspects
         return $this->definitions->read()['types'];
     }
 
-    /** @return array{type: string, side: string, aspect: string}|null */
+    /**
+     * The aspect segment may itself be a dotted path (`kerb.height`):
+     * an aspect of an aspect, like a kerb's height on a sidewalk
+     * (sidewalk.left.kerb.height).
+     *
+     * @return array{type: string, side: string, aspect: string}|null
+     */
     public static function parse(string $key): ?array
     {
-        if (!preg_match('/\A([^.\\s]+)\.(left|right|center)\.([^.\\s]+)\z/u', $key, $match) || mb_strlen($key) > 255) {
+        if (!preg_match('/\A([^.\s]+)\.(left|right|center)\.((?:[^.\s]+\.)+[^.\s]+|[^.\s]+)\z/u', $key, $match) || mb_strlen($key) > 255) {
             return null;
         }
 
         return ['type' => $match[1], 'side' => $match[2], 'aspect' => $match[3]];
+    }
+
+    /**
+     * Parses a whole-way key `<type>.<aspect>`: an aspect of the way itself,
+     * which always affects all of it, so its key carries no element-side
+     * segment. Which types are whole-way is a catalog decision (`sides:
+     * false`), so classifying a key is the caller's job (see isStructured()
+     * and routingAreas()).
+     *
+     * @return array{type: string, aspect: string}|null
+     */
+    public static function parseWholeWay(string $key): ?array
+    {
+if (!preg_match('/\A([^.\s]+)\.((?:[^.\s]+\.)+[^.\s]+|[^.\s]+)\z/u', $key, $match) || mb_strlen($key) > 255) {
+            return null;
+        }
+
+        return ['type' => $match[1], 'aspect' => $match[2]];
+    }
+
+    /**
+     * The catalog types that describe the way itself (no element sides).
+     *
+     * @return list<string>
+     */
+    private function wholeWayTypes(): array
+    {
+        $names = [];
+        foreach ($this->catalog() as $type) {
+            if (($type['sides'] ?? true) === false) {
+                $names[] = $type['name'];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Whether a key declares an aspect observation: a sided structured key,
+     * a whole-way type's side-less key, or a reserved shape near the
+     * grammar that must stay a validation error instead of silently
+     * becoming an ordinary tag (see isStructuredKey()).
+     */
+    private function isStructured(string $key): bool
+    {
+        if (self::isStructuredKey($key)) {
+            return true;
+        }
+        $wholeWay = self::parseWholeWay($key);
+
+        return $wholeWay !== null && \in_array($wholeWay['type'], $this->wholeWayTypes(), true);
     }
 
     /**
@@ -77,7 +134,7 @@ final class StreetPartAspects
     public function validate(array $tags, NodeGroup $group, User $user, bool $admin): void
     {
         $tag = $tags[0] ?? null;
-        if ($tag === null || !self::isStructuredKey($tag['key'])) {
+        if ($tag === null || !$this->isStructured($tag['key'])) {
             return;
         }
         $echo = false;
@@ -89,18 +146,30 @@ final class StreetPartAspects
         if ($echo) {
             return;
         }
-        $parsed = self::parse($tag['key']);
-        if ($parsed === null) {
+        $sided = self::parse($tag['key']);
+        $wholeWay = $sided === null ? self::parseWholeWay($tag['key']) : null;
+        if ($sided === null && $wholeWay === null) {
             throw new UnprocessableEntityHttpException('Malformed structured tag key.');
         }
         $definitions = [];
+        $wholeWayNames = [];
         foreach ($this->catalog() as $type) {
             foreach ($type['attributes'] as $attribute) {
                 $definitions[$type['name']][$attribute['key']] = $attribute['values'];
             }
+            if (($type['sides'] ?? true) === false) {
+                $wholeWayNames[$type['name']] = true;
+            }
         }
-        if (!isset($definitions[$parsed['type']][$parsed['aspect']])
-            || !\in_array($tag['value'], $definitions[$parsed['type']][$parsed['aspect']], true)) {
+        $type = $sided !== null ? $sided['type'] : $wholeWay['type'];
+        // A whole-way type observes the way itself: its key carries no
+        // element side, and a sided type's key always does.
+        if (isset($wholeWayNames[$type]) !== ($wholeWay !== null)) {
+            throw new UnprocessableEntityHttpException('Malformed structured tag key.');
+        }
+        $aspect = $sided !== null ? $sided['aspect'] : $wholeWay['aspect'];
+        if (!isset($definitions[$type][$aspect])
+            || !\in_array($tag['value'], $definitions[$type][$aspect], true)) {
             throw new UnprocessableEntityHttpException('Unknown cross-section type, aspect or value.');
         }
     }
@@ -193,6 +262,7 @@ final class StreetPartAspects
             return [];
         }
         $kinds = [];
+        $wholeWayTypes = $this->wholeWayTypes();
         foreach ($this->catalog() as $type) {
             foreach ($type['attributes'] as $attribute) {
                 $kinds[$type['name']][$attribute['key']] = $attribute['kind'];
@@ -205,22 +275,36 @@ final class StreetPartAspects
         // observation's range. The side token identifies the element: the
         // same side on another relation is the same element (a competing
         // observation), a different side is another element of the section.
+        // A whole-way type's tag has no side; every observation of the type
+        // is the way itself, one element without alternatives (its side
+        // bucket is a fixed token, never one of the element sides).
         $areas = [];
         $groups = [];
         $typesByGroup = [];
         $sidesByGroup = [];
         $valuesByGroup = [];
         foreach ($this->em->getRepository(NodeGroupTag::class)->findBy(['approved' => true]) as $entry) {
-            $parsed = self::parse($entry->getTag()->getKey());
+            $key = $entry->getTag()->getKey();
+            $parsed = self::parse($key);
             if ($parsed === null) {
-                continue;
+                $wholeWay = self::parseWholeWay($key);
+                if ($wholeWay === null || !\in_array($wholeWay['type'], $wholeWayTypes, true)) {
+                    continue;
+                }
+                $parsed = ['type' => $wholeWay['type'], 'side' => null, 'aspect' => $wholeWay['aspect']];
+            } elseif (\in_array($parsed['type'], $wholeWayTypes, true)) {
+                continue; // A whole-way type's keys carry no element side.
             }
             $group = $entry->getGroup();
             $id = $group->getId();
             $groups[$id] = $group;
+            // A whole-way observation's side bucket: the way itself, the
+            // same element for every observation of the type, so another
+            // observation is always a competing one, never an alternative.
+            $side = $parsed['side'] ?? 'way';
             $typesByGroup[$id][$parsed['type']] = true;
-            $sidesByGroup[$id][$parsed['type']][$parsed['side']] = true;
-            $valuesByGroup[$id][$parsed['type']][$parsed['aspect']][$entry->getTag()->getValue()][$parsed['side']] = true;
+            $sidesByGroup[$id][$parsed['type']][$side] = true;
+            $valuesByGroup[$id][$parsed['type']][$parsed['aspect']][$entry->getTag()->getValue()][$side] = true;
         }
 
         foreach ($preferences as $preference) {

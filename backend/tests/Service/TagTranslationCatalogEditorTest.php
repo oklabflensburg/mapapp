@@ -2,6 +2,7 @@
 
 namespace App\Tests\Service;
 
+use App\Service\AspectCatalog;
 use App\Service\TagKeyLabeler;
 use App\Service\TagTranslationCatalog;
 use App\Service\TagTranslationCatalogEditor;
@@ -25,7 +26,7 @@ final class TagTranslationCatalogEditorTest extends KernelTestCase
                 $id => $entryWithoutTarget,
                 'key:user_created' => ['source' => 'user created', 'note' => 'Custom key'],
             ]));
-            $labeler = new TagKeyLabeler(new TagTranslationCatalog($directory), static::getContainer()->get('translation.locale_switcher'));
+            $labeler = new TagKeyLabeler(new TagTranslationCatalog($directory), static::getContainer()->get(AspectCatalog::class), static::getContainer()->get('translation.locale_switcher'));
             self::assertSame('Übersetzt & <gut>', $labeler->valueLabel('custom:key', 'a_"b" & <c>', 'de'));
             $first = file_get_contents($path);
             self::assertSame(0, $editor->merge($path, 'de', [$id => $entryWithoutTarget]));

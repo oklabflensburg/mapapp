@@ -39,20 +39,42 @@ final class SyncTagTranslationsCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // Whole-way types use side-less structured keys (`incline.gradient`);
+        // an unreadable aspect catalog degrades to none, so OSM-only syncs
+        // keep working without one.
+        $wholeWayTypes = [];
+        try {
+            foreach ($this->editingCatalog->read()['types'] as $type) {
+                if (($type['sides'] ?? true) === false) {
+                    $wholeWayTypes[] = $type['name'];
+                }
+            }
+        } catch (\Throwable) {
+        }
         $entries = [];
-        $addKey = static function (string $key, string $category) use (&$entries): void {
+        $addName = static function (string $name, string $category) use (&$entries): void {
+            $id = 'key:'.$name;
+            $entries[$id] = ['source' => TagKeyLabeler::prettify($name), 'note' => 'Tag key: '.$name, 'category' => ($entries[$id]['category'] ?? null) === 'osm' ? 'osm' : $category];
+        };
+        $addKey = static function (string $key, string $category) use (&$entries, $addName, $wholeWayTypes): void {
             // Structured cross-section keys (kerb.left.height) contribute
             // reusable part units instead of one entry per side/aspect
-            // combination: kerb, left and height are shared by every variant.
-            $parts = TagTranslationCatalog::structuredKeyParts($key);
-            foreach ($parts !== null ? [$parts['type'], $parts['side'], $parts['aspect']] : [$key] as $name) {
-                $id = 'key:'.$name;
-                $entries[$id] = ['source' => TagKeyLabeler::prettify($name), 'note' => 'Tag key: '.$name, 'category' => ($entries[$id]['category'] ?? null) === 'osm' ? 'osm' : $category];
+            // combination: kerb, left and height are shared by every
+            // variant. A dotted aspect path (kerb.height in
+            // sidewalk.left.kerb.height) composes per segment the same way,
+            // plus one unit for the path itself: it is the context its
+            // values anchor to (see TagTranslationCatalog::valueId()).
+            $parts = TagTranslationCatalog::structuredKeyParts($key, $wholeWayTypes);
+            $names = $parts !== null
+                ? [$parts['type'], $parts['side'], ...explode('.', $parts['aspect']), ...(str_contains($parts['aspect'], '.') ? [$parts['aspect']] : [])]
+                : [$key];
+            foreach (array_filter($names) as $name) {
+                $addName($name, $category);
             }
         };
-        $addPair = static function (string $key, string $value, string $category) use (&$entries, $addKey): void {
+        $addPair = static function (string $key, string $value, string $category) use (&$entries, $addKey, $wholeWayTypes): void {
             $addKey($key, $category);
-            $id = TagTranslationCatalog::valueId($key, $value);
+            $id = TagTranslationCatalog::valueId($key, $value, $wholeWayTypes);
             $entries[$id] = ['source' => $value, 'note' => '', 'category' => ($entries[$id]['category'] ?? null) === 'osm' ? 'osm' : $category];
         };
         foreach ([$input->getArgument('keys'), $input->getOption('pairs')] as $index => $path) {
@@ -84,11 +106,22 @@ final class SyncTagTranslationsCommand extends Command
             }
             $definitions = $this->editingCatalog->read();
             foreach ($definitions['types'] as $type) {
-                $addKey($type['name'], 'custom');
+                $addName($type['name'], 'custom');
                 foreach ($type['attributes'] as $attribute) {
-                    $addKey($attribute['key'], 'custom');
+                    // A dotted attribute key (kerb.height) contributes one
+                    // reusable part unit per segment, like a structured
+                    // key's parts, plus the path unit its values anchor
+                    // to; the values are contextual on the whole path,
+                    // like every stored variant of the aspect.
+                    foreach (explode('.', $attribute['key']) as $segment) {
+                        $addName($segment, 'custom');
+                    }
+                    if (str_contains($attribute['key'], '.')) {
+                        $addName($attribute['key'], 'custom');
+                    }
                     foreach (array_unique([...$attribute['values'], ...array_keys($attribute['labels'] ?? [])]) as $value) {
-                        $addPair($attribute['key'], (string) $value, 'custom');
+                        $id = TagTranslationCatalog::valueId($attribute['key'], (string) $value, $wholeWayTypes);
+                        $entries[$id] = ['source' => (string) $value, 'note' => '', 'category' => ($entries[$id]['category'] ?? null) === 'osm' ? 'osm' : 'custom'];
                     }
                 }
             }
@@ -111,7 +144,7 @@ final class SyncTagTranslationsCommand extends Command
             foreach ($legacy as $label) {
                 // Structured keys label from their parts; a whole-key legacy
                 // label has no unit to import into.
-                if ($label->getLocale() === $locale && $label->getLabel() !== '' && TagTranslationCatalog::structuredKeyParts($label->getKey()) === null) {
+                if ($label->getLocale() === $locale && $label->getLabel() !== '' && TagTranslationCatalog::structuredKeyParts($label->getKey(), $wholeWayTypes) === null) {
                     $localized['key:'.$label->getKey()] = ['source' => TagKeyLabeler::prettify($label->getKey()), 'note' => 'Imported legacy label', 'target' => $label->getLabel(), 'category' => $localized['key:'.$label->getKey()]['category'] ?? 'custom'];
                 }
             }

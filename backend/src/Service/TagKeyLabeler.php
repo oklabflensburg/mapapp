@@ -14,22 +14,53 @@ final class TagKeyLabeler implements ResetInterface
     /** @var array<string, array{labels: array<string, string>, values: array<string, string>}> */
     private array $catalogs = [];
 
+    /** @var list<string>|null */
+    private ?array $wholeWayTypes = null;
+
     public function __construct(
         private readonly TagTranslationCatalog $catalog,
+        private readonly AspectCatalog $aspects,
         #[Autowire(service: 'translation.locale_switcher')]
         private readonly LocaleSwitcher $localeSwitcher,
     ) {
     }
 
+    /**
+     * The catalog types whose keys carry no side segment (`incline.gradient`);
+     * an unreadable aspect catalog degrades to none, so labels keep
+     * resolving for every other key.
+     *
+     * @return list<string>
+     */
+    public function wholeWayTypes(): array
+    {
+        if ($this->wholeWayTypes === null) {
+            $this->wholeWayTypes = [];
+            try {
+                foreach ($this->aspects->read()['types'] as $type) {
+                    if (($type['sides'] ?? true) === false) {
+                        $this->wholeWayTypes[] = $type['name'];
+                    }
+                }
+            } catch (\Throwable) {
+                $this->wholeWayTypes = [];
+            }
+        }
+
+        return $this->wholeWayTypes;
+    }
+
     public function label(string $key, ?string $locale = null): string
     {
         $labels = $this->translationsForLocale($locale ?? $this->localeSwitcher->getLocale())['labels'];
-        // Structured keys (`kerb.left.height`) have no whole-key unit; their
-        // label composes from the reusable part entries (kerb, left, height).
-        if (($parts = TagTranslationCatalog::structuredKeyParts($key)) !== null) {
+        // Structured keys (`kerb.left.height`, whole-way `incline.gradient`)
+        // have no whole-key unit; their label composes from the reusable
+        // part entries (kerb, left, height — a whole-way key has no side).
+        if (($parts = TagTranslationCatalog::structuredKeyParts($key, $this->wholeWayTypes())) !== null) {
             return implode(' ', array_map(
                 static fn (string $part): string => $labels[$part] ?? self::prettify($part),
-                [$parts['type'], $parts['side'], $parts['aspect']],
+                // A dotted aspect path (kerb.height) composes per segment.
+                array_filter([$parts['type'], $parts['side'], ...explode('.', $parts['aspect'])]),
             ));
         }
 
@@ -38,7 +69,7 @@ final class TagKeyLabeler implements ResetInterface
 
     public function valueLabel(string $key, string $value, ?string $locale = null): string
     {
-        $id = substr(TagTranslationCatalog::valueId($key, $value), 6);
+        $id = substr(TagTranslationCatalog::valueId($key, $value, $this->wholeWayTypes()), 6);
 
         // Unknown values, including names, URLs and free text, stay verbatim.
         return $this->translationsForLocale($locale ?? $this->localeSwitcher->getLocale())['values'][$id] ?? $value;
@@ -60,6 +91,7 @@ final class TagKeyLabeler implements ResetInterface
     public function reset(): void
     {
         $this->catalogs = [];
+        $this->wholeWayTypes = null;
     }
 
     public static function prettify(string $key): string

@@ -18,14 +18,9 @@
                         "<150": "1 Meter bis 1,5 Meter",
                         "<200": "1,5 Meter bis 2 Meter"
                     }
-                }
-            ]
-        },
-        {
-            "name": "kerb",
-            "attributes": [
+                },
                 {
-                    "key": "height",
+                    "key": "kerb.height",
                     "kind": "range",
                     "values": [
                         "<10",
@@ -39,9 +34,52 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "incline",
+            "sides": false,
+            "attributes": [
+                {
+                    "key": "gradient",
+                    "kind": "range",
+                    "values": [
+                        "0",
+                        ">2.5",
+                        ">5",
+                        ">7.5",
+                        ">10"
+                    ],
+                    "labels": {
+                        "0": "bis 2,5 %",
+                        ">2.5": "2,5 % bis 5 %",
+                        ">5": "5 % bis 7,5 %",
+                        ">7.5": "7,5 % bis 10 %",
+                        ">10": "mehr als 10 %"
+                    }
+                }
+            ]
         }
     ],
     "preferences": [
+        {
+            "key": "aspect.incline-steep",
+            "label": "Steigung von mehr als",
+            "type": "incline",
+            "aspect": "gradient",
+            "values": [
+                ">2.5",
+                ">5",
+                ">7.5",
+                ">10"
+            ],
+            "labels": {
+                ">2.5": "2,5 %",
+                ">5": "5 %",
+                ">7.5": "7,5 %",
+                ">10": "10 %"
+            },
+            "match": "any_element"
+        },
         {
             "key": "aspect.sidewalk-wide",
             "label": "Bürgersteig schmaler als",
@@ -64,8 +102,8 @@
         {
             "key": "aspect.kerb-high",
             "label": "Bordsteinkante höher als",
-            "type": "kerb",
-            "aspect": "height",
+            "type": "sidewalk",
+            "aspect": "kerb.height",
             "values": [
                 "<10",
                 "<5",

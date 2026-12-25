@@ -1321,10 +1321,10 @@
         <target>parcel pickup</target>
       </segment>
     </unit>
-    <unit id="k_b435e227d5dd" name="key:height" tag:valueRefs="t_064997f4d7b023636722dbe16ae6f413e292044006cd73fd4224ecc2bb78bf0d t_0d3d9d7f8ba5b21c4325e6f84e8cb11c1f0819a0ae0d6dab8d74f9ae3c58030f t_0d3e98e59d50ac35e5c5e92a2517eee87a044db78fcdc4a68eb5174e08f87e05 t_1bb255f575da13bfa737cb77de26f2aa05ff4db3176665f72a5f31b84e73fcad t_1cbcdb32ad8c431491135cdc11760637c5ee621a5b32a4f1ea9e068fc644ed5f t_20452db6843b2ea36fa3a1a86625b10c058be5fd89833ac44daeccc52caaf8a4 t_21acdbf1789ee79b01f5b650fa067154c95ced20e7fd234c44d88c1e0e8b8df5 t_26c5e4a722baeab0874d15f8053e8b93ca28dd15766c53f1b85e471aa69c10c1 t_2914a23f1dca66715fe0b67f85fe486070c5d58eda1400f8dbb610a28cbd1aa9 t_37cc9bf9e487dd5849b9232717261f2833f64114a2579d8319d7a2c9e1ed0705 t_43e998248c2d6751a249e7ee334352c1f4d9f5a247f7f11952adbbfd0f0704e7 t_503b1c228a6ea221680609cc9f2bfbc138ef388df4828b9cbd35147a94f4318f t_604e8759ed383c0b708f5eff9124898d884d60128e0ad6d74bd3cfaa417bfc1b t_6bf7d0a99fd6ba688c0a4f2cd7e5a5888dbe3674ccd1993ba47cc07e72573cd7 t_715d1f59d86302e855c526c6ce01d81f0982015dcf2efd894958262aa2438ea6 t_751264cee7f0cafd9f8ef170f5fb33602a2d4215101124c37fad4fa5804620d9 t_751cdfafd2601a40b4a49deb6f586697085fcf8d01895457dd72308fdc69eb9a t_7eb5d685cfd9688009404fd8be17aa8e70b35d7fdd9d46e3d3c7360762926613 t_81d821116b9821039dd2d8f318a71a637bc9bdaf3b1b7c69c0b3a6e11d962aee t_83a71b6be9bb1664600c453d0de7e0cdf28b356b2a44c9aab1aec2786260eecd t_83dd4912d657e0e7fc651c55182d35099160fd7d099f68ca24e6abe67f6adf80 t_87b864f1c1d6311f2e72b57a1c5f9560730960a17b3f7b3cc56979b10f3ab23d t_9e93036a77a8bccbc40651a5fa97a5353fef311803dd6bc6b5b34d51c61a4761 t_ab3aee82d36917406b28805190bb04fe36a5c79652dd42b74073b8b1da3a9605 t_ae914d7c5ed06310db85e7564b9a8fb77a48c52235d22ec14ded29852510cc63 t_c56ce2b67136f34f6eb005c88b6eceb18f950d38ef69c62fc223c84865b37936 t_d2cfb0c79d289386d97e00f8c675b7f865dc4c8eb3bc7af01e65af8edf83faec t_d7d1fc7c5a173f0a2be37c86f9f46f4f5f50351e15b64abaacdff50fdf0b7a0d t_dc855089efc03a1dd595ddfaf07b7ece28ae34c549c67ced4fca6a1c87c9bd08 t_e1efbc6e3332c762282a88eed871aa78dc73cd4db64b75be32f703f4654831d6 t_e4d10c6e89d7be1ebeab898817ed9655084a9986c94198c5fe27eaea34b31920 t_e60cc0507000fab17a7904008945c70e940ec6aae9522900822dfde47bd83a59 t_e872e92b31e733d37a2665b955555dcc9099cc006ad249757f5ef92acb02be97 t_eaa1c117940a070fbc5c7194c638a5d35808c93047211f04b303d53f0d693103 t_ed70df3afd2518b3c545814e62754675507f3e9bc2ce28a519be095f555010c0 t_f16c58e55be33f35894b93b53e3f9df687328f72dfd5c7ad7b61caa139dc2b24" tag:category="osm" tag:ignore="false">
-      <segment>
+    <unit id="k_b435e227d5dd" name="key:height" tag:valueRefs="t_064997f4d7b023636722dbe16ae6f413e292044006cd73fd4224ecc2bb78bf0d t_0d3d9d7f8ba5b21c4325e6f84e8cb11c1f0819a0ae0d6dab8d74f9ae3c58030f t_0d3e98e59d50ac35e5c5e92a2517eee87a044db78fcdc4a68eb5174e08f87e05 t_1bb255f575da13bfa737cb77de26f2aa05ff4db3176665f72a5f31b84e73fcad t_1cbcdb32ad8c431491135cdc11760637c5ee621a5b32a4f1ea9e068fc644ed5f t_20452db6843b2ea36fa3a1a86625b10c058be5fd89833ac44daeccc52caaf8a4 t_21acdbf1789ee79b01f5b650fa067154c95ced20e7fd234c44d88c1e0e8b8df5 t_26c5e4a722baeab0874d15f8053e8b93ca28dd15766c53f1b85e471aa69c10c1 t_2914a23f1dca66715fe0b67f85fe486070c5d58eda1400f8dbb610a28cbd1aa9 t_37cc9bf9e487dd5849b9232717261f2833f64114a2579d8319d7a2c9e1ed0705 t_43e998248c2d6751a249e7ee334352c1f4d9f5a247f7f11952adbbfd0f0704e7 t_503b1c228a6ea221680609cc9f2bfbc138ef388df4828b9cbd35147a94f4318f t_6bf7d0a99fd6ba688c0a4f2cd7e5a5888dbe3674ccd1993ba47cc07e72573cd7 t_715d1f59d86302e855c526c6ce01d81f0982015dcf2efd894958262aa2438ea6 t_751264cee7f0cafd9f8ef170f5fb33602a2d4215101124c37fad4fa5804620d9 t_751cdfafd2601a40b4a49deb6f586697085fcf8d01895457dd72308fdc69eb9a t_7eb5d685cfd9688009404fd8be17aa8e70b35d7fdd9d46e3d3c7360762926613 t_81d821116b9821039dd2d8f318a71a637bc9bdaf3b1b7c69c0b3a6e11d962aee t_83a71b6be9bb1664600c453d0de7e0cdf28b356b2a44c9aab1aec2786260eecd t_83dd4912d657e0e7fc651c55182d35099160fd7d099f68ca24e6abe67f6adf80 t_87b864f1c1d6311f2e72b57a1c5f9560730960a17b3f7b3cc56979b10f3ab23d t_ab3aee82d36917406b28805190bb04fe36a5c79652dd42b74073b8b1da3a9605 t_ae914d7c5ed06310db85e7564b9a8fb77a48c52235d22ec14ded29852510cc63 t_d2cfb0c79d289386d97e00f8c675b7f865dc4c8eb3bc7af01e65af8edf83faec t_d7d1fc7c5a173f0a2be37c86f9f46f4f5f50351e15b64abaacdff50fdf0b7a0d t_dc855089efc03a1dd595ddfaf07b7ece28ae34c549c67ced4fca6a1c87c9bd08 t_e1efbc6e3332c762282a88eed871aa78dc73cd4db64b75be32f703f4654831d6 t_e4d10c6e89d7be1ebeab898817ed9655084a9986c94198c5fe27eaea34b31920 t_e60cc0507000fab17a7904008945c70e940ec6aae9522900822dfde47bd83a59 t_e872e92b31e733d37a2665b955555dcc9099cc006ad249757f5ef92acb02be97 t_eaa1c117940a070fbc5c7194c638a5d35808c93047211f04b303d53f0d693103 t_ed70df3afd2518b3c545814e62754675507f3e9bc2ce28a519be095f555010c0 t_f16c58e55be33f35894b93b53e3f9df687328f72dfd5c7ad7b61caa139dc2b24" tag:category="osm" tag:ignore="false">
+      <segment state="translated">
         <source>height</source>
-        <target>height</target>
+        <target>Höhe</target>
       </segment>
     </unit>
     <unit id="k_b91c8c62cb10" name="key:surveillance" tag:valueRefs="t_092d2e6ad935b203d7056a11e85706780defab8433c3bdaad0e85270a49a70c4 t_15464d8bdd23ece8a0960b1b3a5afa2981cea1a9665aba54d4ff9574ef063cc3 t_1619e7608e68df9d29d1703ed2af865123128f8778f680e3920f592dd3fd01c0 t_3c8fcfb9c20b7fe5b99a28c61f19541dffd81faece2e2f50382478511499b5f7" tag:category="osm" tag:ignore="false">
@@ -5338,7 +5338,7 @@
     <unit id="k_bccef7839059" name="key:incline" tag:valueRefs="t_1d5000b22d471cba7aba8a83081d71663f25f132650b53a0a0a425dfa8733ec6 t_1ff7357447bc1d39b01cb08e351193d5d5a3cfd9d470bdbbf48d794645a1d4b9 t_5ee2d07c4eaa514634fc4206c601bdaea0ce14ed12bfc6672ca2f87b7512d850 t_a23f36627c578fe6842c3282286af1c7a77862257d2fc8783489df3e653eeeeb t_e8c971ce51f51f4e8bd7f5cdd26a13153ce5aae0a1571ca3569d06fcaefde72e" tag:category="osm" tag:ignore="false">
       <segment>
         <source>incline</source>
-        <target>incline</target>
+        <target>Steigung</target>
       </segment>
     </unit>
     <unit id="k_5a7346eacf1d" name="key:handrail" tag:valueRefs="t_2cdaa6139b11d5df84b01a64eb1dbc265da8c86a44d46202d2171d01a0584d22 t_40af28728190fb3615d1ebe582f1924c8900ea225d7803043bb8dafe2d7189ed t_67381a68b1d5d29da4b94037f497bc51b057b4465619e557326231221e7fb71b t_8d4370a8233b1cebd9e5894794e8fd39bcb8d95c8253ce5190aa2c053d93af1f t_f4c8df122a1b185ec8a0f0d34c13978b692f079a85a487382e7ad5689f146053" tag:category="osm" tag:ignore="false">
@@ -139968,24 +139968,6 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
         <target/>
       </segment>
     </unit>
-    <unit id="t_c56ce2b67136f34f6eb005c88b6eceb18f950d38ef69c62fc223c84865b37936" name="value:[&quot;height&quot;,&quot;&lt;10&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_b435e227d5dd">
-      <segment state="initial">
-        <source>&lt;10</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_604e8759ed383c0b708f5eff9124898d884d60128e0ad6d74bd3cfaa417bfc1b" name="value:[&quot;height&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_b435e227d5dd">
-      <segment state="initial">
-        <source>0</source>
-        <target/>
-      </segment>
-    </unit>
-    <unit id="t_9e93036a77a8bccbc40651a5fa97a5353fef311803dd6bc6b5b34d51c61a4761" name="value:[&quot;height&quot;,&quot;&lt;5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_b435e227d5dd">
-      <segment state="initial">
-        <source>&lt;5</source>
-        <target/>
-      </segment>
-    </unit>
     <unit id="t_cc867709db57ef50f726f90045ace9317a25f7ab58bf83cbe32b1cf91103e807" name="key:left" tag:ignore="false" tag:category="custom">
       <notes>
         <note>Tag key: left</note>
@@ -140008,6 +139990,81 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
       <segment state="translated">
         <source>&gt;80</source>
         <target>größer 80 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_7258cca211fff6892af964bdc6e55d104d1d882ce379a708061c797336539652" name="key:aspect.incline-steep" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: aspect.incline-steep</note>
+      </notes>
+      <segment state="translated">
+        <source>aspect.incline-steep</source>
+        <target>Steigung von mehr als</target>
+      </segment>
+    </unit>
+    <unit id="t_b0f6ad3b84db7a896aa090220b2cf560dcbeccc4705422c28669c0839da0df1f" name="key:gradient" tag:ignore="false" tag:category="custom" tag:valueRefs="t_5aa1f3418515e35c63091926c98b1ce567b3958ac18cba5fa0c9005e0a130225 t_6caa3dc9a5753934fa0e08041b9a08b95c9cdf4b01b1c28b88da9a7fdd671da4 t_824f6e4651ed019458feb5a3cda2d9644d3982b57dc90f70b6196c72a3a7fccf t_b2126b778fe9ed22ca486d61ed0cb557e6d7fc79b4d8189eec8ee4a9a91a8b71 t_fdd3a481b12d40868ff9cdc173e753ad0268c9b7cd487bc17865868caba399f6">
+      <notes>
+        <note>Tag key: gradient</note>
+      </notes>
+      <segment state="translated">
+        <source>gradient</source>
+        <target>Steilheit</target>
+      </segment>
+    </unit>
+    <unit id="t_fdd3a481b12d40868ff9cdc173e753ad0268c9b7cd487bc17865868caba399f6" name="value:[&quot;gradient&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_b0f6ad3b84db7a896aa090220b2cf560dcbeccc4705422c28669c0839da0df1f">
+      <segment state="translated">
+        <source>0</source>
+        <target>bis 2,5 %</target>
+      </segment>
+    </unit>
+    <unit id="t_6caa3dc9a5753934fa0e08041b9a08b95c9cdf4b01b1c28b88da9a7fdd671da4" name="value:[&quot;gradient&quot;,&quot;&gt;10&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_b0f6ad3b84db7a896aa090220b2cf560dcbeccc4705422c28669c0839da0df1f">
+      <segment state="translated">
+        <source>&gt;10</source>
+        <target>mehr als 10 %</target>
+      </segment>
+    </unit>
+    <unit id="t_824f6e4651ed019458feb5a3cda2d9644d3982b57dc90f70b6196c72a3a7fccf" name="value:[&quot;gradient&quot;,&quot;&gt;2.5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_b0f6ad3b84db7a896aa090220b2cf560dcbeccc4705422c28669c0839da0df1f">
+      <segment state="translated">
+        <source>&gt;2.5</source>
+        <target>2,5 % bis 5 %</target>
+      </segment>
+    </unit>
+    <unit id="t_5aa1f3418515e35c63091926c98b1ce567b3958ac18cba5fa0c9005e0a130225" name="value:[&quot;gradient&quot;,&quot;&gt;5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_b0f6ad3b84db7a896aa090220b2cf560dcbeccc4705422c28669c0839da0df1f">
+      <segment state="translated">
+        <source>&gt;5</source>
+        <target>5 % bis 7,5 %</target>
+      </segment>
+    </unit>
+    <unit id="t_b2126b778fe9ed22ca486d61ed0cb557e6d7fc79b4d8189eec8ee4a9a91a8b71" name="value:[&quot;gradient&quot;,&quot;&gt;7.5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_b0f6ad3b84db7a896aa090220b2cf560dcbeccc4705422c28669c0839da0df1f">
+      <segment state="translated">
+        <source>&gt;7.5</source>
+        <target>7,5 % bis 10 %</target>
+      </segment>
+    </unit>
+    <unit id="t_202c137015ca27db56be5265f8db9826f957ab1ff1629d82b9d845461588d26c" name="key:kerb.height" tag:ignore="false" tag:category="custom" tag:valueRefs="t_4f5b4914f9d60f6a6431f67c4feb8565779dd70f24e70711089f9f09aa20f38b t_aa870d21a9d82d923361a4b12445ab02d417c20e7ba650b4f98ae54179600881 t_f4f0e6bc4ba568d9bfa54138a7bcddf7514974a3e946017d21c9713f3f53ef18">
+      <notes>
+        <note>Tag key: kerb.height</note>
+      </notes>
+      <segment state="translated">
+        <source>kerb.height</source>
+        <target>Bordsteinhöhe</target>
+      </segment>
+    </unit>
+    <unit id="t_aa870d21a9d82d923361a4b12445ab02d417c20e7ba650b4f98ae54179600881" name="value:[&quot;kerb.height&quot;,&quot;0&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_202c137015ca27db56be5265f8db9826f957ab1ff1629d82b9d845461588d26c">
+      <segment state="translated">
+        <source>0</source>
+        <target>keine Kante</target>
+      </segment>
+    </unit>
+    <unit id="t_4f5b4914f9d60f6a6431f67c4feb8565779dd70f24e70711089f9f09aa20f38b" name="value:[&quot;kerb.height&quot;,&quot;&lt;10&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_202c137015ca27db56be5265f8db9826f957ab1ff1629d82b9d845461588d26c">
+      <segment state="translated">
+        <source>&lt;10</source>
+        <target>5 cm bis 10 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_f4f0e6bc4ba568d9bfa54138a7bcddf7514974a3e946017d21c9713f3f53ef18" name="value:[&quot;kerb.height&quot;,&quot;&lt;5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_202c137015ca27db56be5265f8db9826f957ab1ff1629d82b9d845461588d26c">
+      <segment state="translated">
+        <source>&lt;5</source>
+        <target>bis 5 cm</target>
       </segment>
     </unit>
   </file>

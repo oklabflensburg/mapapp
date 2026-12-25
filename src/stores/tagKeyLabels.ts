@@ -67,16 +67,26 @@ export const useTagKeyLabelsStore = defineStore('tagKeyLabels', () => {
   }
 
   function label(key: string): string {
-    // Structured cross-section keys (kerb.left.height) have no entry of their
-    // own: their label composes from the reusable part entries (kerb, left,
-    // height), mirroring TagKeyLabeler::label (backend).
+    // Structured cross-section keys (kerb.left.height, whole-way
+    // incline.gradient) have no entry of their own: their label composes
+    // from the reusable part entries (kerb, left, height — a whole-way
+    // key has no side), mirroring TagKeyLabeler::label (backend).
     const parts = parseAspectKey(key)
     if (parts) {
-      return [parts.type, parts.side, parts.aspect]
+      return [parts.type, parts.side, ...parts.aspect.split('.')]
+        .filter(part => part !== undefined)
         .map(part => Object.hasOwn(labels.value, part) ? labels.value[part]! : prettifyTagKey(part))
         .join(' ')
     }
     return Object.hasOwn(labels.value, key) ? labels.value[key]! : prettifyTagKey(key)
+  }
+
+  // Label of a catalog attribute key, which may be a dotted aspect path
+  // (kerb.height): it composes per segment like a structured key's parts.
+  function aspectLabel(key: string): string {
+    return key.split('.')
+      .map(part => Object.hasOwn(labels.value, part) ? labels.value[part]! : prettifyTagKey(part))
+      .join(' ')
   }
 
   function valueLabel(key: string, value: string): string {
@@ -86,5 +96,5 @@ export const useTagKeyLabelsStore = defineStore('tagKeyLabels', () => {
     return value
   }
 
-  return { labels, values, load, label, valueLabel }
+  return { labels, values, load, label, aspectLabel, valueLabel }
 })

@@ -61,9 +61,14 @@ final class AspectCatalog
             if (isset($types[$name]) || !is_array($type['attributes'] ?? null) || !array_is_list($type['attributes'])) {
                 throw new \RuntimeException('Duplicate type or malformed attributes.');
             }
+            // A type without sides describes the way itself: its keys carry
+            // no element-side segment (see StreetPartAspects::parseWholeWay()).
+            if (isset($type['sides']) && !is_bool($type['sides'])) {
+                throw new \RuntimeException('Expected a boolean sides flag.');
+            }
             $types[$name] = [];
             foreach ($type['attributes'] as $attribute) {
-                self::identifier($attribute['key'] ?? null);
+                self::aspectPath($attribute['key'] ?? null);
                 $key = $attribute['key'];
                 if (isset($types[$name][$key]) || !in_array($attribute['kind'] ?? null, ['range', 'enum'], true)) {
                     throw new \RuntimeException('Duplicate or malformed attribute.');
@@ -124,6 +129,19 @@ final class AspectCatalog
         self::text($value);
         if (preg_match('/[.\s]/u', $value)) {
             throw new \RuntimeException('Identifiers cannot contain dots or whitespace.');
+        }
+    }
+
+    /**
+     * An attribute key names one aspect of an element and may be a dotted
+     * path (`kerb.height`), mirroring the structured tag key's aspect
+     * segment: `sidewalk.left.kerb.height`.
+     */
+    private static function aspectPath(mixed $value): void
+    {
+        self::text($value);
+        if (!preg_match('/\A[^.\s]+(\.[^.\s]+)*\z/u', $value)) {
+            throw new \RuntimeException('Aspect paths cannot have empty segments, dots or whitespace.');
         }
     }
 

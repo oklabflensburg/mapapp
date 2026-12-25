@@ -35,6 +35,7 @@ final class AspectCatalogTest extends TestCase
         yield ['{"types":{},"preferences":[]}'];
         yield ['{"types":[],"types":[],"preferences":[]}'];
         yield ['{"types":[{"name":"bad.type","attributes":[]}],"preferences":[]}'];
+        yield ['{"types":[{"name":"sidewalk","sides":"nope","attributes":[]}],"preferences":[]}'];
         yield ['{"types":[{"name":"sidewalk","attributes":{} }],"preferences":[]}'];
         yield ['{"types":[{"name":"sidewalk","attributes":[]},{"name":"sidewalk","attributes":[]}],"preferences":[]}'];
         yield ['{"types":[{"name":"sidewalk","attributes":[{"key":"width","kind":"range","values":["<1","<1"]}]}],"preferences":[]}'];

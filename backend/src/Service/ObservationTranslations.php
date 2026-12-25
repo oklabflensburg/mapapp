@@ -17,6 +17,7 @@ final class ObservationTranslations
     public function __construct(
         private readonly TagTranslationCatalog $catalog,
         private readonly TagTranslationCatalogEditor $editor,
+        private readonly TagKeyLabeler $labeler,
     ) {
     }
 
@@ -94,16 +95,18 @@ final class ObservationTranslations
     /** @param array<string, array<string, string>> $expectedTargets */
     public function publish(Tag $tag, array $expectedTargets = []): void
     {
-        // Structured keys (kerb.left.height) have no whole-key unit: their
-        // label composes from part entries, so a whole-key proposal cannot
-        // publish. Values publish to the shared aspect context instead.
-        $structured = TagTranslationCatalog::structuredKeyParts($tag->getKey()) !== null;
+        // Structured keys (kerb.left.height, whole-way incline.gradient)
+        // have no whole-key unit: their label composes from part entries,
+        // so a whole-key proposal cannot publish. Values publish to the
+        // shared aspect context instead.
+        $wholeWayTypes = $this->labeler->wholeWayTypes();
+        $structured = TagTranslationCatalog::structuredKeyParts($tag->getKey(), $wholeWayTypes) !== null;
         foreach ($tag->getTranslations() as $locale => $translations) {
             $entries = [];
             $expected = [];
             foreach ([
                 ['keyTranslation', 'key:'.$tag->getKey(), TagKeyLabeler::prettify($tag->getKey()), 'Tag key: '.$tag->getKey()],
-                ['valueTranslation', TagTranslationCatalog::valueId($tag->getKey(), $tag->getValue()), $tag->getValue(), 'Tag value: '.$tag],
+                ['valueTranslation', TagTranslationCatalog::valueId($tag->getKey(), $tag->getValue(), $wholeWayTypes), $tag->getValue(), 'Tag value: '.$tag],
             ] as [$field, $id, $source, $note]) {
                 if (!array_key_exists($field, $translations) || ($structured && $field === 'keyTranslation')) {
                     continue;

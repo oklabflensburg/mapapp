@@ -19,28 +19,36 @@ final class TagTranslationCatalog
      * carry no whole-key catalog unit: their label composes from the part
      * units, and their values are contextual on the aspect part alone, so
      * `kerb.left.height` and `kerb.right.height` share the entries for
-     * "kerb", "left"/"right" and "height".
+     * "kerb", "left"/"right" and "height". A whole-way type's key carries
+     * no side segment (`incline.gradient`): its parts are type and aspect
+     * alone, and only the types named in $wholeWayTypes use that grammar;
+     * any other two-segment key stays an ordinary key.
      *
-     * @return array{type: string, side: string, aspect: string}|null
+     * @param list<string> $wholeWayTypes
+     *
+     * @return array{type: string, side: string|null, aspect: string}|null
      */
-    public static function structuredKeyParts(string $key): ?array
+    public static function structuredKeyParts(string $key, array $wholeWayTypes = []): ?array
     {
-        if (preg_match('/^([^\.\s]+)\.(left|right|center)\.([^\.\s]+)$/u', $key, $matches) !== 1 || \strlen($key) > 255) {
-            return null;
+        if (preg_match('/^([^.\s]+)\.(left|right|center)\.((?:[^.\s]+\.)+[^.\s]+|[^.\s]+)$/u', $key, $matches) === 1 && \strlen($key) <= 255) {
+            return ['type' => $matches[1], 'side' => $matches[2], 'aspect' => $matches[3]];
+        }
+        if (\preg_match('/^([^.\s]+)\.((?:[^.\s]+\.)+[^.\s]+|[^.\s]+)$/u', $key, $matches) === 1 && \strlen($key) <= 255 && \in_array($matches[1], $wholeWayTypes, true)) {
+            return ['type' => $matches[1], 'side' => null, 'aspect' => $matches[2]];
         }
 
-        return ['type' => $matches[1], 'side' => $matches[2], 'aspect' => $matches[3]];
+        return null;
     }
 
     /** Key a value's contextual unit belongs to: the aspect of a structured key, else the key itself. */
-    public static function valueContextKey(string $key): string
+    public static function valueContextKey(string $key, array $wholeWayTypes = []): string
     {
-        return self::structuredKeyParts($key)['aspect'] ?? $key;
+        return self::structuredKeyParts($key, $wholeWayTypes)['aspect'] ?? $key;
     }
 
-    public static function valueId(string $key, string $value): string
+    public static function valueId(string $key, string $value, array $wholeWayTypes = []): string
     {
-        return 'value:'.json_encode([self::valueContextKey($key), $value], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return 'value:'.json_encode([self::valueContextKey($key, $wholeWayTypes), $value], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     /** @return array{labels: array<string, string>, values: array<string, string>} */

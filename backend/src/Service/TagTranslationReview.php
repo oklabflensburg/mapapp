@@ -53,7 +53,7 @@ final class TagTranslationReview
         foreach (TagKeyLabeler::SUPPORTED_LOCALES as $locale) {
             $catalog = $this->labeler->translationsForLocale($locale);
             $key = $catalog['labels'][$tag->getKey()] ?? '';
-            $value = $catalog['values'][substr(TagTranslationCatalog::valueId($tag->getKey(), $tag->getValue()), 6)] ?? '';
+            $value = $catalog['values'][substr(TagTranslationCatalog::valueId($tag->getKey(), $tag->getValue(), $this->labeler->wholeWayTypes()), 6)] ?? '';
             $proposal = $tag->getTranslations()[$locale] ?? [];
             $data[$locale] = [
                 'keyTranslation' => $proposal['keyTranslation'] ?? $key,

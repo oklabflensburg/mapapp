@@ -241,24 +241,25 @@ final class MapEditingTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser($this->createUser('kerb-height-admin@example.test', ['admin']));
-        // One relation observes a kerb higher than 10 cm on the left side,
-        // another a nearly flush kerb on the right of the same section:
+        // The kerb's height is a nested aspect of the sidewalk element:
+        // one relation observes a kerb of 5 to 10 cm on the left sidewalk,
+        // another a low one of up to 5 cm on the right of the same section:
         // unlike a sidewalk width, a low kerb elsewhere does not make the
-        // high one passable, so an "avoid higher than 6 cm" rating must
-        // penalize the section despite the comfortable right-side kerb.
+        // high one passable, so an avoid rating at the "bis 10cm" threshold
+        // must penalize the section despite the comfortable right-side kerb.
         $suffix = bin2hex(random_bytes(4));
         $members = [['providerNodeId' => 'n'.$suffix.'1', 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n'.$suffix.'2', 'latitude' => 54.792, 'longitude' => 9.438]];
-        $high = $this->createPart($client, ['key' => 'kerb.left.height', 'value' => '<15'], $members);
-        $low = $this->createPart($client, ['key' => 'kerb.right.height', 'value' => '<3'], $members);
+        $high = $this->createPart($client, ['key' => 'sidewalk.left.kerb.height', 'value' => '<10'], $members);
+        $low = $this->createPart($client, ['key' => 'sidewalk.right.kerb.height', 'value' => '<5'], $members);
         $em = static::getContainer()->get('doctrine')->getManager();
         foreach ([$high['id'], $low['id']] as $id) {
             foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
         }
         $em->flush();
 
-        // The 6 cm threshold (any_element) matches the 10-15 cm kerb; the
-        // low kerb on the other side neither exempts the section nor
-        // matches the threshold itself.
+        // The "bis 10cm" threshold (any_element) matches only the 5-10 cm
+        // kerb; the low kerb on the other side neither exempts the section
+        // nor matches the threshold itself.
         $aspects = static::getContainer()->get(StreetPartAspects::class);
         $areas = $aspects->routingAreas(['aspect.kerb-high'], ['aspect.kerb-high' => '<10']);
         self::assertSame([$high['id']], array_column($areas['aspect.kerb-high'], 'id'));
@@ -274,6 +275,49 @@ final class MapEditingTest extends WebTestCase
         foreach ($em->find(NodeGroup::class, $high['id'])->getGroupTags() as $entry) $entry->setApproved(false);
         $em->flush();
         self::assertSame([$low['id']], array_column($aspects->routingAreas(['aspect.kerb-high'])['aspect.kerb-high'], 'id'));
+    }
+
+    public function testInclinePreferenceMatchesCorridorsSteeperThanTheSelectedThreshold(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->createUser('incline-steep-admin@example.test', ['admin']));
+        // Incline describes the way itself (`sides: false`), so its keys
+        // carry no element side: incline.gradient, not incline.center.gradient.
+        $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'incline.center.gradient', 'value' => '>7.5']]]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'incline.gradient', 'value' => 'bogus']]]);
+        self::assertResponseStatusCodeSame(422);
+        // Three sections observed along their range: a steep stretch at
+        // 7.5-10 %, a gentle one at 2.5-5 % and a practically flat one.
+        $steep = $this->createPart($client, ['key' => 'incline.gradient', 'value' => '>7.5']);
+        $gentle = $this->createPart($client, ['key' => 'incline.gradient', 'value' => '>2.5']);
+        $flat = $this->createPart($client, ['key' => 'incline.gradient', 'value' => '0']);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$steep['id'], $gentle['id'], $flat['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $ids = static fn (array $selected = []): array => array_column($aspects->routingAreas(['aspect.incline-steep'], $selected)['aspect.incline-steep'] ?? [], 'id');
+
+        // "Steigung von mehr als 10 %": nothing observed is that steep.
+        self::assertSame([], $ids(['aspect.incline-steep' => '>10']));
+        // "mehr als 7,5 %": the selected threshold and every steeper one,
+        // here only the 7.5-10 % corridor.
+        self::assertSame([$steep['id']], $ids(['aspect.incline-steep' => '>7.5']));
+        // "mehr als 2,5 %": the steep and the gentle corridor; a flat way is
+        // never steep.
+        $steeper = $ids(['aspect.incline-steep' => '>2.5']);
+        self::assertContains($steep['id'], $steeper);
+        self::assertContains($gentle['id'], $steeper);
+        self::assertNotContains($flat['id'], $steeper);
+        // Without a threshold the preference matches every observed
+        // gradient above the flattest bucket, which is never steep.
+        $any = $ids();
+        self::assertContains($steep['id'], $any);
+        self::assertContains($gentle['id'], $any);
+        self::assertNotContains($flat['id'], $any);
     }
 
     public function testSelectedEnumValueMatchesOnlyTheChosenValue(): void

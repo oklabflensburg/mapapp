@@ -45,7 +45,7 @@ import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import { useEditingCatalogStore } from '../../stores/editingCatalog'
-import { isAspectRowEditable, SIDES, type AspectSide, type AspectRow, type ObservationWizardStep } from '../../lib/crossSection'
+import { isAspectRowEditable, isWholeWayType, SIDES, type AspectSide, type AspectRow, type ObservationWizardStep } from '../../lib/crossSection'
 import { useTagKeyLabelsStore } from '../../stores/tagKeyLabels'
 const rows = defineModel<AspectRow[]>({ required: true })
 const wizardStep = defineModel<ObservationWizardStep>('step', { required: true })
@@ -78,6 +78,12 @@ function editableAttributes(row: AspectRow) {
 const unavailable = computed(() => catalog.failed || catalog.loading)
 function changeType(row: AspectRow, type: string): void {
   row.type = type
+  // A whole-way type's rows have no element side; a sided one needs one.
+  if (isWholeWayType(type)) {
+    delete row.side
+  } else if (row.side === undefined) {
+    row.side = 'center'
+  }
   const attributes = types.value.find(entry => entry.name === type)?.attributes ?? []
   row.values = Object.fromEntries(Object.entries(row.values).filter(([key, value]) =>
     attributes.some(attribute => attribute.key === key && attribute.values.includes(value))))
@@ -86,17 +92,19 @@ function remove(index: number): void {
   if (props.readonly || rows.value[index]?.approvedKeys.length) return
   rows.value.splice(index, 1)
 }
-function valueLabel(type: string, side: AspectSide, key: string, value: string): string {
+function valueLabel(type: string, side: AspectSide | undefined, key: string, value: string): string {
   // The store resolves a structured key's value through the shared aspect
   // entry, so every side/variant reuses the same value translation.
-  const translated = labels.valueLabel(`${type}.${side}.${key}`, value)
+  const translated = labels.valueLabel(side ? `${type}.${side}.${key}` : `${type}.${key}`, value)
   if (translated !== value) return translated
   const attribute = types.value.find(entry => entry.name === type)?.attributes.find(attribute => attribute.key === key)
   return attribute?.labels?.[value] ?? value
 }
 
-const steps = ['type', 'side', 'details'] as const
-const stepNumber = computed(() => wizardStep.value ? steps.indexOf(wizardStep.value) + 1 : 0)
+// A whole-way type describes the way itself: the wizard skips the side
+// step and its rows carry no side.
+const steps = computed((): readonly ObservationWizardStep[] => (isWholeWayType(draftType.value) ? ['type', 'details'] : ['type', 'side', 'details']))
+const stepNumber = computed(() => wizardStep.value ? steps.value.indexOf(wizardStep.value) + 1 : 0)
 const wizardId = useId()
 const heading = useTemplateRef<HTMLElement>('stepHeading')
 const addButton = useTemplateRef<ComponentPublicInstance>('addButton')
@@ -105,7 +113,9 @@ const draftSide = ref<AspectSide>('center')
 const draftValues = ref(new Map<string, string>())
 
 const draftTypeLabel = computed(() => typeOptions.value.find(option => option.name === draftType.value)?.label ?? draftType.value)
-const matchingRows = computed(() => rows.value.filter(row => row.type === draftType.value && row.side === draftSide.value))
+const draftWholeWay = computed(() => isWholeWayType(draftType.value))
+const matchingRows = computed(() => rows.value.filter(row => row.type === draftType.value
+  && row.side === (draftWholeWay.value ? undefined : draftSide.value)))
 const draftAttributes = computed(() => {
   const attributes = types.value.find(type => type.name === draftType.value)?.attributes ?? []
   const approved = new Set(matchingRows.value.flatMap(row => row.approvedKeys))
@@ -153,13 +163,13 @@ function back(): void {
   if (wizardStep.value === 'type') {
     closeWizard()
   } else {
-    wizardStep.value = wizardStep.value === 'details' ? 'side' : 'type'
+    wizardStep.value = wizardStep.value === 'details' && !draftWholeWay.value ? 'side' : 'type'
   }
 }
 function chooseType(type: string): void {
   if (draftType.value !== type) resetDetails()
   draftType.value = type
-  wizardStep.value = 'side'
+  wizardStep.value = isWholeWayType(type) ? 'details' : 'side'
 }
 function chooseSide(side: AspectSide): void {
   if (draftSide.value !== side) resetDetails()
@@ -167,7 +177,7 @@ function chooseSide(side: AspectSide): void {
   wizardStep.value = 'details'
 }
 function draftValueOptions(key: string, values: string[]) {
-  const options = values.map(value => ({ value, label: valueLabel(draftType.value, draftSide.value, key, value) }))
+  const options = values.map(value => ({ value, label: valueLabel(draftType.value, draftWholeWay.value ? undefined : draftSide.value, key, value) }))
   if (draftValues.value.get(key)) {
     options.unshift({ value: '', label: t('crossSection.wizard.clearValue') })
   }
@@ -179,7 +189,7 @@ function commitDraft(): void {
     const value = draftValues.value.get(key)
     return value ? [[key, value]] : []
   }))
-  emit('submit', { type: draftType.value, side: draftSide.value, values, approvedKeys: [] })
+  emit('submit', { type: draftType.value, ...(draftWholeWay.value ? {} : { side: draftSide.value }), values, approvedKeys: [] })
 }
 </script>
 <template>
@@ -207,7 +217,7 @@ function commitDraft(): void {
           @change="changeType(row, row.type)"
         />
       </label>
-      <label class="side-label">
+      <label v-if="!isWholeWayType(row.type)" class="side-label">
         {{ t('crossSection.side') }}
         <Select
           v-model="row.side"
@@ -220,7 +230,7 @@ function commitDraft(): void {
         />
       </label>
       <label v-for="attribute in editableAttributes(row)" :key="attribute.key">
-        {{ labels.label(attribute.key) }}
+        {{ labels.aspectLabel(attribute.key) }}
         <Select
           v-model="row.values[attribute.key]"
           size="small"
@@ -228,14 +238,14 @@ function commitDraft(): void {
           option-label="label"
           option-value="value"
           :disabled="readonly || unavailable"
-          :aria-label="labels.label(attribute.key)"
+          :aria-label="labels.aspectLabel(attribute.key)"
           show-clear
         />
         <small v-if="row.values[attribute.key] && !attribute.values.includes(row.values[attribute.key]!)">{{ valueLabel(row.type, row.side, attribute.key, row.values[attribute.key]!) }}</small>
       </label>
       <template v-for="(value, key) in row.values" :key="key">
         <span v-if="!types.find(type => type.name === row.type)?.attributes.some(attribute => attribute.key === key)
-          && !row.approvedKeys.includes(String(key))">{{ labels.label(key) }}: {{ valueLabel(row.type, row.side, key, value) }}</span>
+          && !row.approvedKeys.includes(String(key))">{{ labels.aspectLabel(key) }}: {{ valueLabel(row.type, row.side, key, value) }}</span>
       </template>
       <Button
         v-if="!readonly"
@@ -271,7 +281,7 @@ function commitDraft(): void {
           {{ t(`crossSection.wizard.${wizardStep}`) }}
         </h2>
         <p v-if="wizardStep !== 'type'" :id="`${wizardId}-context`" class="wizard-context">
-          {{ wizardStep === 'side' ? draftTypeLabel : t('crossSection.wizard.elementAndSide', { element: draftTypeLabel, side: t(`crossSection.sides.${draftSide}`) }) }}
+          {{ wizardStep === 'side' || draftWholeWay ? draftTypeLabel : t('crossSection.wizard.elementAndSide', { element: draftTypeLabel, side: t(`crossSection.sides.${draftSide}`) }) }}
         </p>
       </div>
       <div v-if="wizardStep === 'type'" class="wizard-choices wizard-types">
@@ -290,7 +300,7 @@ function commitDraft(): void {
       </template>
       <template v-else-if="draftAttributes.length > 0">
         <div v-for="(attribute, index) in draftAttributes" :key="attribute.key" class="wizard-detail">
-          <label :id="`${wizardId}-label-${index}`" :for="`${wizardId}-value-${index}`">{{ labels.label(attribute.key) }}</label>
+          <label :id="`${wizardId}-label-${index}`" :for="`${wizardId}-value-${index}`">{{ labels.aspectLabel(attribute.key) }}</label>
           <Select
             :model-value="draftValues.get(attribute.key)"
             :input-id="`${wizardId}-value-${index}`"
