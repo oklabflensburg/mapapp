@@ -29,19 +29,22 @@ final class StreetPartArea
     /**
      * The corridor around the line through the ordered member coordinates as
      * a GeoJSON geometry ([lon, lat] point order), or null when the part has
-     * fewer than two points. Without exclusion lines the geometry is a
-     * Polygon; with them, the corridor is clipped by the corridors around
-     * those lines (ST_Difference), so only stretches no exclusion corridor
-     * reaches remain covered. The clipped geometry may be a MultiPolygon,
-     * and is null when an exclusion corridor covers it entirely.
+     * fewer than two points. Without exclusion groups the geometry is a
+     * Polygon; with them, the corridor is clipped by the exclusion area: each
+     * group's lines buffer into the union of their corridors, the groups'
+     * unions intersect (so several groups describe an AND condition — the
+     * exclusion holds only where every group's corridor reaches), and the
+     * intersection is cut out of the corridor (ST_Difference). The clipped
+     * geometry may be a MultiPolygon, and is null when the exclusion area
+     * covers the corridor entirely.
      *
      * @param list<array{latitude: float, longitude: float}> $points
-     * @param list<list<array{latitude: float, longitude: float}>> $exclusionLines
-     *        lines whose corridors are cut out of the result
+     * @param list<list<list<array{latitude: float, longitude: float}>>> $exclusionGroups
+     *        groups of lines; each group unites, the groups intersect
      *
      * @return array{type: string, coordinates: list<list<list<float>>>}|null
      */
-    public function areaGeometry(array $points, array $exclusionLines = []): ?array
+    public function areaGeometry(array $points, array $exclusionGroups = []): ?array
     {
         if (\count($points) < 2) {
             return null;
@@ -52,30 +55,43 @@ final class StreetPartArea
             $points,
         ));
 
-        $rings = [];
-        foreach ($exclusionLines as $line) {
-            if (\count($line) >= 2) {
-                $rings[] = '('.implode(',', array_map(
-                    static fn (array $point): string => $point['longitude'].' '.$point['latitude'],
-                    $line,
-                )).')';
-            }
-        }
-
         // Buffering the geography gives the fixed width in meters; PostGIS
         // closes the ring and GeoJSON keeps the [lon, lat] order the frontend
         // and GraphHopper expect. Buffering a multilinestring dilates every
-        // component line at once, i.e. the union of the exclusion corridors.
-        $buffer = $rings === []
+        // component line at once, i.e. the union of a group's corridors.
+        $parameters = ['line' => 'LINESTRING('.$lineString.')', 'radius' => self::AREA_RADIUS_METERS];
+        $buffers = [];
+        foreach (array_values($exclusionGroups) as $index => $lines) {
+            $rings = [];
+            foreach ($lines as $line) {
+                if (\count($line) >= 2) {
+                    $rings[] = '('.implode(',', array_map(
+                        static fn (array $point): string => $point['longitude'].' '.$point['latitude'],
+                        $line,
+                    )).')';
+                }
+            }
+            if ($rings === []) {
+                continue;
+            }
+            $name = 'exclusion_'.$index;
+            $parameters[$name] = 'MULTILINESTRING('.implode(',', $rings).')';
+            $buffers[] = 'ST_Buffer(ST_GeomFromText(:'.$name.', 4326)::geography, :radius)::geometry';
+        }
+
+        // Intersecting the group buffers folds an AND over the groups; with
+        // one group the intersection is its buffer alone, i.e. every group's
+        // lines clip the corridor in a single difference.
+        $exclusion = array_shift($buffers);
+        foreach ($buffers as $buffer) {
+            $exclusion = 'ST_Intersection('.$exclusion.', '.$buffer.')';
+        }
+        $buffer = $exclusion === null
             ? 'ST_Buffer(ST_GeomFromText(:line, 4326)::geography, :radius)'
             : 'ST_Difference(
                    ST_Buffer(ST_GeomFromText(:line, 4326)::geography, :radius)::geometry,
-                   ST_Buffer(ST_GeomFromText(:exclusions, 4326)::geography, :radius)::geometry
+                   '.$exclusion.'
                )';
-        $parameters = ['line' => 'LINESTRING('.$lineString.')', 'radius' => self::AREA_RADIUS_METERS];
-        if ($rings !== []) {
-            $parameters['exclusions'] = 'MULTILINESTRING('.implode(',', $rings).')';
-        }
 
         // A fully covered corridor clips to an empty geometry, which the
         // WHERE clause drops: fetchOne then finds no row.

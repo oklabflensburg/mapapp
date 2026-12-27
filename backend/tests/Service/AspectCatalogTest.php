@@ -44,6 +44,9 @@ final class AspectCatalogTest extends TestCase
         yield ['{"types":[{"name":"sidewalk","attributes":[{"key":"width","kind":"range","values":[">2"]}]}],"preferences":[{"key":"aspect.x","label":"Bad","type":"sidewalk","aspect":"width","values":[">2"],"match":"sometimes"}]}'];
         yield ['{"types":[{"name":"sidewalk","attributes":[{"key":"width","kind":"range","values":[">2"]}]}],"preferences":[{"key":"aspect.x","label":"Bad","type":"sidewalk","aspect":"width","values":[">2"],"match":"any_element","labels":"nope"}]}'];
         yield ['{"types":[{"name":"sidewalk","attributes":[{"key":"width","kind":"range","values":[">2"]}]}],"preferences":[{"key":"aspect.x","label":"Bad","type":"sidewalk","aspect":"width","values":[">2"],"match":"any_element","labels":{"<1":"  "}}]}'];
+        yield ['{"types":[{"name":"sidewalk","attributes":[{"key":"width","kind":"range","values":[">2"]}]}],"preferences":[{"key":"aspect.x","label":"Bad","type":"sidewalk","aspect":"width","values":[">2"],"exempt":"nope"}]}'];
+        // A non-exempt preference still requires its match mode.
+        yield ['{"types":[{"name":"sidewalk","attributes":[{"key":"width","kind":"range","values":[">2"]}]}],"preferences":[{"key":"aspect.x","label":"Bad","type":"sidewalk","aspect":"width","values":[">2"],"exempt":false}]}'];
     }
 
     #[DataProvider('invalidCatalogs')]

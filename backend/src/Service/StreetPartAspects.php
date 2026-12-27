@@ -315,7 +315,42 @@ if (!preg_match('/\A([^.\s]+)\.((?:[^.\s]+\.)+[^.\s]+|[^.\s]+)\z/u', $key, $matc
             $valuesByGroup[$id][$parsed['type']][$parsed['aspect']][$entry->getTag()->getValue()][$side] = true;
         }
 
+        // Exempt preferences produce no avoid corridor of their own: each one
+        // the user rated becomes an exemption condition for the preferences
+        // of the same type. A condition is satisfied along the ranges of the
+        // approved observations carrying one of its effective values; the
+        // conditions intersect (the exemption holds only where every
+        // condition's observations reach), and a condition without any
+        // adequate observation exempts nothing — unknown values are not
+        // alternatives, here too.
+        $exemptionsByType = [];
         foreach ($preferences as $preference) {
+            if (empty($preference['exempt'])) {
+                continue;
+            }
+            $type = $preference['type'];
+            if (($exemptionsByType[$type] ?? null) === false) {
+                continue; // Another condition of the type is unsatisfiable.
+            }
+            $values = self::effectiveValues($preference, $kinds[$type][$preference['aspect']] ?? null, $selectedValues[$preference['key']] ?? null);
+            $lines = [];
+            foreach ($groups as $id => $group) {
+                foreach ($valuesByGroup[$id][$type][$preference['aspect']] ?? [] as $value => $sides) {
+                    if (\in_array($value, $values, true)) {
+                        $lines[] = $this->memberPoints($group);
+                        continue 2;
+                    }
+                }
+            }
+            $lines === []
+                ? $exemptionsByType[$type] = false
+                : $exemptionsByType[$type][] = $lines;
+        }
+
+        foreach ($preferences as $preference) {
+            if (!empty($preference['exempt'])) {
+                continue; // Conditions clip corridors; they add none.
+            }
             $values = self::effectiveValues($preference, $kinds[$preference['type']][$preference['aspect']] ?? null, $selectedValues[$preference['key']] ?? null);
             foreach ($groups as $id => $group) {
                 if (!isset($typesByGroup[$id][$preference['type']])) {
@@ -338,10 +373,23 @@ if (!preg_match('/\A([^.\s]+)\.((?:[^.\s]+\.)+[^.\s]+|[^.\s]+)\z/u', $key, $matc
                 // and covers it entirely when both observations picked the
                 // same range. Unobserved aspects never clip (unknown values
                 // are not alternatives).
-                $exclusions = $preference['match'] === 'no_alternative'
-                    ? $this->alternativeLines($id, $preference, $values, $groups, $sidesByGroup, $valuesByGroup)
-                    : [];
-                $geometry = $this->area->areaGeometry($this->memberPoints($group), $exclusions);
+                $exclusionGroups = [];
+                if ($preference['match'] === 'no_alternative') {
+                    $alternatives = $this->alternativeLines($id, $preference, $values, $groups, $sidesByGroup, $valuesByGroup);
+                    if ($alternatives !== []) {
+                        $exclusionGroups[] = $alternatives;
+                    }
+                }
+                // The same type's rated exemption conditions clip the
+                // corridor along the stretches their adequate observations
+                // all reach: e.g. stairs are not avoided where an adequately
+                // wide and flat ramp is observed. A type with an
+                // unsatisfiable condition (false) keeps its corridors.
+                $conditions = $exemptionsByType[$preference['type']] ?? [];
+                foreach (\is_array($conditions) ? $conditions : [] as $lines) {
+                    $exclusionGroups[] = $lines;
+                }
+                $geometry = $this->area->areaGeometry($this->memberPoints($group), $exclusionGroups);
                 if ($geometry) {
                     $areas[$preference['key']][$id] = ['id' => $id, 'area' => $geometry];
                 }

@@ -88,6 +88,40 @@
                         "<150": "1 Meter bis 1,5 Meter",
                         "<200": "1,5 Meter bis 2 Meter"
                     }
+                },
+                {
+                    "key": "ramp.width",
+                    "kind": "range",
+                    "values": [
+                        "<80",
+                        ">=80",
+                        ">=100",
+                        ">=150"
+                    ],
+                    "labels": {
+                        "<80": "kleiner als 80 cm",
+                        ">=80": "80 cm bis 1 Meter",
+                        ">=100": "1 Meter bis 1,5 Meter",
+                        ">=150": "1,5 Meter oder mehr"
+                    }
+                },
+                {
+                    "key": "ramp.gradient",
+                    "kind": "range",
+                    "values": [
+                        "<2.5",
+                        "<5",
+                        "<7.5",
+                        "<10",
+                        ">10"
+                    ],
+                    "labels": {
+                        "<2.5": "bis 2,5 %",
+                        "<5": "2,5 % bis 5 %",
+                        "<7.5": "5 % bis 7,5 %",
+                        "<10": "7,5 % bis 10 %",
+                        ">10": "mehr als 10 %"
+                    }
                 }
             ]
         },
@@ -171,6 +205,42 @@
                 "<200": "kleiner als 2 Meter"
             },
             "match": "no_alternative"
+        },
+        {
+            "key": "aspect.ramp-width",
+            "label": "Rampe mit einer Breite von mindestens",
+            "type": "steps",
+            "aspect": "ramp.width",
+            "values": [
+                ">=80",
+                ">=100",
+                ">=150"
+            ],
+            "labels": {
+                ">=80": "80 cm",
+                ">=100": "1 Meter",
+                ">=150": "1,5 Meter"
+            },
+            "exempt": true
+        },
+        {
+            "key": "aspect.ramp-gradient",
+            "label": "Rampe mit einer Steigung von höchstens",
+            "type": "steps",
+            "aspect": "ramp.gradient",
+            "values": [
+                "<2.5",
+                "<5",
+                "<7.5",
+                "<10"
+            ],
+            "labels": {
+                "<2.5": "2,5 %",
+                "<5": "5 %",
+                "<7.5": "7,5 %",
+                "<10": "10 %"
+            },
+            "exempt": true
         },
         {
             "key": "aspect.incline-steep",

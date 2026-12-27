@@ -106,7 +106,15 @@ final class AspectCatalog
                 self::text((string) $value);
                 self::text($label);
             }
-            if (!in_array($preference['match'] ?? null, ['any_element', 'no_alternative'], true)) {
+            // An exempt preference produces no avoid corridor of its own:
+            // rated by a user it becomes an exemption condition that clips
+            // the avoid corridors of the preferences of the same type (see
+            // StreetPartAspects::routingAreas()), so it carries no match
+            // mode. Values and labels validate like every preference's.
+            if (isset($preference['exempt']) && !is_bool($preference['exempt'])) {
+                throw new \RuntimeException('Expected a boolean exempt flag.');
+            }
+            if (!($preference['exempt'] ?? false) && !in_array($preference['match'] ?? null, ['any_element', 'no_alternative'], true)) {
                 throw new \RuntimeException('Expected a preference match mode any_element or no_alternative.');
             }
             // Retired values are intentional predicates on existing tags.

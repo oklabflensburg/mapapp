@@ -364,6 +364,80 @@ final class MapEditingTest extends WebTestCase
         self::assertNotContains($short['id'], $any);
     }
 
+    public function testRatedRampPreferencesExemptStairsCorridors(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->createUser('steps-ramp-admin@example.test', ['admin']));
+        // One stairway of two steps, with a wheelchair ramp observed along
+        // the same range: at least 80 cm wide and up to 5 % steep.
+        $members = [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.795, 'longitude' => 9.441]];
+        $stairs = $this->createPart($client, ['key' => 'steps.step_count', 'value' => '2'], $members);
+        $width = $this->createPart($client, ['key' => 'steps.ramp.width', 'value' => '>=80'], $members);
+        $gradient = $this->createPart($client, ['key' => 'steps.ramp.gradient', 'value' => '<5'], $members);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$stairs['id'], $width['id'], $gradient['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $stairsIds = static fn (array $keys, array $selected = []): array => array_column($aspects->routingAreas($keys, $selected)['aspect.steps-count'] ?? [], 'id');
+
+        // Without a rated ramp preference the stairway is avoided.
+        self::assertSame([$stairs['id']], $stairsIds(['aspect.steps-count'], ['aspect.steps-count' => '2']));
+        // A rated width condition alone lifts the avoidance along the
+        // ranges its adequate observations reach — here the whole stairway.
+        self::assertSame([], $stairsIds(['aspect.steps-count', 'aspect.ramp-width'], ['aspect.steps-count' => '2', 'aspect.ramp-width' => '>=80']));
+        // Both rated conditions intersect (AND): the ramp is at least 80 cm
+        // wide and up to 5 % steep over the same stretch, so nothing of the
+        // stairway remains to avoid.
+        self::assertSame([], $stairsIds(['aspect.steps-count', 'aspect.ramp-width', 'aspect.ramp-gradient'], ['aspect.steps-count' => '2', 'aspect.ramp-width' => '>=80', 'aspect.ramp-gradient' => '<5']));
+    }
+
+    public function testRampExemptionRequiresAdequateObservationsAlongTheStretch(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->createUser('steps-ramp-partial-admin@example.test', ['admin']));
+        // A long stairway of two steps, with an adequate ramp observed only
+        // over its middle stretch.
+        $stairs = $this->createPart($client, ['key' => 'steps.step_count', 'value' => '2'], [
+            ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.790, 'longitude' => 9.436],
+            ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.794, 'longitude' => 9.440],
+        ]);
+        $middle = [
+            ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437],
+            ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.793, 'longitude' => 9.439],
+        ];
+        $width = $this->createPart($client, ['key' => 'steps.ramp.width', 'value' => '>=100'], $middle);
+        $gradient = $this->createPart($client, ['key' => 'steps.ramp.gradient', 'value' => '<2.5'], $middle);
+        // A second stairway, far from the first, whose observed ramp is too
+        // narrow: no adequate width observation reaches it, so the condition
+        // exempts nothing there.
+        $members = [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.600, 'longitude' => 9.200], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.605, 'longitude' => 9.210]];
+        $narrowRampStairs = $this->createPart($client, ['key' => 'steps.step_count', 'value' => '2'], $members);
+        $narrowRamp = $this->createPart($client, ['key' => 'steps.ramp.width', 'value' => '<80'], $members);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$stairs['id'], $width['id'], $gradient['id'], $narrowRampStairs['id'], $narrowRamp['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $keys = ['aspect.steps-count', 'aspect.ramp-width', 'aspect.ramp-gradient'];
+        $selected = ['aspect.steps-count' => '2', 'aspect.ramp-width' => '>=80', 'aspect.ramp-gradient' => '<5'];
+
+        $areas = $aspects->routingAreas($keys, $selected)['aspect.steps-count'];
+        $partial = array_values(array_filter($areas, static fn (array $area): bool => $area['id'] === $stairs['id']));
+        $narrow = array_values(array_filter($areas, static fn (array $area): bool => $area['id'] === $narrowRampStairs['id']));
+        // The middle stretch is exempt: the remaining avoid area keeps the
+        // stairway's ends and carries the ramp's stretch as a hole (one
+        // interior ring besides the outer one).
+        self::assertCount(2, $partial[0]['area']['coordinates']);
+        // The stairway with only a too-narrow ramp observation keeps its
+        // full, unclipped corridor: inadequate or unknown values never exempt.
+        self::assertCount(1, $narrow[0]['area']['coordinates']);
+    }
+
     public function testSelectedEnumValueMatchesOnlyTheChosenValue(): void
     {
         $client = static::createClient();
