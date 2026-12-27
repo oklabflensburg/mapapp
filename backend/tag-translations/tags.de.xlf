@@ -2791,10 +2791,10 @@
         <target>socket:chademo</target>
       </segment>
     </unit>
-    <unit id="k_a9a286cba0d8" name="key:step_count" tag:valueRefs="t_01ed5826e5fecd649bc0931061c2cc318239905d6a3390cad6c7bd1a90929a64 t_02286e692a2f1012e0f5b5b4f8385f2caedbee72183a7a88a95b6e1eb8776143 t_065799fd0fd64cae5c690d421d0ed6d42a1f0a5d3cad3c09bb5988c4e1447301 t_09a8192aee60d3d20b596c048650ddda6be4c5dabf065265011f7ce383b6ddbc t_0d959cd1418ff31ee95949bfde285e2927a2510f6e6acc0e0232e065c910fca9 t_0fbf2c49b1ca40d11682d7ca479eba9621ae6202070a00adc6594318288ec74f t_14e28517b0df7ec8aefbf2027cf8f05c051d6c3987bb3969aaaec932b64b67db t_1571bd81cdb519a7d6b6510a804cf641e70023f8b17c28d1e5b16403c7626804 t_1cb9bc930f6b9467e910efdf16f5105c487ee754df3eceb8f3d3d3984aa56938 t_1ede8f1ad2d7589e9ccebcf9fd79360c7ecb8989ed71424a8efd1a2eceef6cd8 t_23bdb2fde2407f94f66add3836b2c108df1e1be76101a37be962a6dd855f0435 t_254a3551733e9ae3ed4bb7e7b0ee2da8a6af8f3929d4261993bf7e27333fc464 t_2a174fecb8008444ac117038b2bd051eccfec775f4df45db92b42f611f6e7695 t_304670ef5bd8c5b445e5bdcbaafac0e00dba7a2501b34dc429330b30129c2f1e t_439e7a67d7504ee481a27b9cf86f43cf0e2fbc80262646a986f546f470cb83bf t_45af5b82ffa48fb149c9c90c22d4e6b75b4bb8dac9df0a14a038b219a69a1b98 t_469e15e939c4066c2ed12400e7e7e717a8123d85e7cda612a8769b27cb74bbbb t_4a0a3be43c53f23da3909facb1ae7814a0227aab87da30f7212931a55ed1ccc7 t_4a3f96f5081193761e9c47920b37baefd7c4aad7ffad51e55b3e603a5c81ce08 t_53cba4013ffc935c4fa3f9052ff7383c0225768a89aa81ac5a5420d6f48b3a84 t_54f33058a623120b110d1c06ef9765fd9dd94fbf503695e77e000cc54586ff60 t_5538a72cf285e883444c929678383c2c2dc6775fc79ee0a4b37ef491b3f61db2 t_576d393ec668a3095f6e43e916a4c19442a292f618682f6499fa5c81f58f0e49 t_57e605b7cbd96245d431dcb9e68423893b74cb0a8e4c1cfa10c86dc51c181012 t_5830330318ffd297eac9e15144d4c17d6fdf5adfd93dec4ca962eedf00215292 t_5bc23f3ffc67fc8f62703a7a7db2573c39752d768c6ac19dfe77db60bcc53bb3 t_66a6c662a8e9b2906fa4ca0a3adc6fdcaac9c95c90a9e6e05bac1a86cb20e970 t_75ef5a293797e0b1fcf42c3897fc5bc40e281576f66abb68daa9aa75d0b9bd00 t_773a328152ce6309e173f7cfa1fa0d38d9eb143e9ca644cca86898ef0e27ada1 t_7edc6b79538d77e72ad3f4bbe5f600ff07f3403e0889787c727cfe1cd2e122f3 t_83b347ca7aa26045c18864fb684f6628371d5cb812ca0dc925b820eeb08fbc92 t_8953dd665ed61fc93974104d64390ba22536e41b627f667c794673f266cab8ed t_8b8d11ef3ee991ddca18e5b4868e5c1c30c4978c0275c8d8bd0fbb240535dab6 t_90f523fd37ed07e197782f169fe4c0f30b11cbb30dbaba49b37d4fdc6c55f62a t_914f5f2bf9e341d4e1ae30181768bc04618d850ae0f664bd02c827ee2d585086 t_969f81bb24cfe8f8c0d0cd029d357e20a668c59b4650ffec771d26f47238d4f8 t_a2f5533f9d38c9f5cd3ae7b03dbfa40f0f46582c95ca0b6a242bd30a338658fe t_af30f62635a9c8235c24b5e9abfcff95ed04efea27fed3899cbbbe598e640d3a t_b321c5d9ea69c8ff8599c28657c836bb765fe80cee44c9db561e0be4387c0212 t_b39896c61bd3155b09966ce947daed82d3abbb2970baaa94be2b0788bf3edb51 t_b446686d51a794d33120daa666577b03e6bbfb8f09fce51230643d17a36c8776 t_c876c25e1b89ff497f29296ec2ae8d454f1af3c4157e98a765a816566e7296d4 t_ccdfdff82237a076f172d5ffc4775c98748b6bc50cd04c8def57b3b6a56c7726 t_d730d881c0b0d53e486dc1d87859a29fcc94c622d0aa1c59538585fed9a3da02 t_d97a40203d7d5b78e655312ed62ffd86cc660af590f5625f760a508420014667 t_d996480ef6d35f644573785affcfed2b6e9492679616f465f9aaf0d96b6f2013 t_e05215e133f5e1beeffe216380f7d13b9aa62a2c5b1161abd303be5e56809945 t_e4d31b5ec7caa1230033e2609e2845054b2e93a0927a4b2bcfc8ad00fd6dcb3b t_eb4e5897c1f1e56129cf3668dba0752ed0f1f3df57464080ae1c54f45b710c0a t_ec1c573cdc5770595dca182649da5887c6902e0b2d34352414b0064e08631119 t_f5003ba9aed77c3d1da4f88fc7ccfe9e59c791074656b339b73831e30899022a t_f95b20a9ed5f4c5d7bbdf656797a0b6a1852b6b9873114e416816001c0920372" tag:category="osm" tag:ignore="false">
+    <unit id="k_a9a286cba0d8" name="key:step_count" tag:valueRefs="t_01ed5826e5fecd649bc0931061c2cc318239905d6a3390cad6c7bd1a90929a64 t_02286e692a2f1012e0f5b5b4f8385f2caedbee72183a7a88a95b6e1eb8776143 t_065799fd0fd64cae5c690d421d0ed6d42a1f0a5d3cad3c09bb5988c4e1447301 t_09a8192aee60d3d20b596c048650ddda6be4c5dabf065265011f7ce383b6ddbc t_0d959cd1418ff31ee95949bfde285e2927a2510f6e6acc0e0232e065c910fca9 t_0fbf2c49b1ca40d11682d7ca479eba9621ae6202070a00adc6594318288ec74f t_14e28517b0df7ec8aefbf2027cf8f05c051d6c3987bb3969aaaec932b64b67db t_1571bd81cdb519a7d6b6510a804cf641e70023f8b17c28d1e5b16403c7626804 t_1cb9bc930f6b9467e910efdf16f5105c487ee754df3eceb8f3d3d3984aa56938 t_1ede8f1ad2d7589e9ccebcf9fd79360c7ecb8989ed71424a8efd1a2eceef6cd8 t_23bdb2fde2407f94f66add3836b2c108df1e1be76101a37be962a6dd855f0435 t_254a3551733e9ae3ed4bb7e7b0ee2da8a6af8f3929d4261993bf7e27333fc464 t_2a174fecb8008444ac117038b2bd051eccfec775f4df45db92b42f611f6e7695 t_304670ef5bd8c5b445e5bdcbaafac0e00dba7a2501b34dc429330b30129c2f1e t_439e7a67d7504ee481a27b9cf86f43cf0e2fbc80262646a986f546f470cb83bf t_45352efe950bde19cf060abea95aadcc6410f92e8054b6d8a2b0c9509b066f3b t_45af5b82ffa48fb149c9c90c22d4e6b75b4bb8dac9df0a14a038b219a69a1b98 t_469e15e939c4066c2ed12400e7e7e717a8123d85e7cda612a8769b27cb74bbbb t_4a0a3be43c53f23da3909facb1ae7814a0227aab87da30f7212931a55ed1ccc7 t_4a3f96f5081193761e9c47920b37baefd7c4aad7ffad51e55b3e603a5c81ce08 t_53cba4013ffc935c4fa3f9052ff7383c0225768a89aa81ac5a5420d6f48b3a84 t_54f33058a623120b110d1c06ef9765fd9dd94fbf503695e77e000cc54586ff60 t_5538a72cf285e883444c929678383c2c2dc6775fc79ee0a4b37ef491b3f61db2 t_576d393ec668a3095f6e43e916a4c19442a292f618682f6499fa5c81f58f0e49 t_57e605b7cbd96245d431dcb9e68423893b74cb0a8e4c1cfa10c86dc51c181012 t_5830330318ffd297eac9e15144d4c17d6fdf5adfd93dec4ca962eedf00215292 t_5bc23f3ffc67fc8f62703a7a7db2573c39752d768c6ac19dfe77db60bcc53bb3 t_5f68f9aa1f6653515a0b12aa796cc55b1c5bd9cb07b79f11d1562fb50a6e9f6d t_61a1abeda4d245c328cba4d8e3cb7e863e960b3662549c2b2d5e39040acdf553 t_66a6c662a8e9b2906fa4ca0a3adc6fdcaac9c95c90a9e6e05bac1a86cb20e970 t_75ef5a293797e0b1fcf42c3897fc5bc40e281576f66abb68daa9aa75d0b9bd00 t_773a328152ce6309e173f7cfa1fa0d38d9eb143e9ca644cca86898ef0e27ada1 t_7edc6b79538d77e72ad3f4bbe5f600ff07f3403e0889787c727cfe1cd2e122f3 t_81e6b94706b6f69f41a97713f2a714f8aaf9c7f8c03c1b3fefdc074473bff03a t_83b347ca7aa26045c18864fb684f6628371d5cb812ca0dc925b820eeb08fbc92 t_8953dd665ed61fc93974104d64390ba22536e41b627f667c794673f266cab8ed t_8b8d11ef3ee991ddca18e5b4868e5c1c30c4978c0275c8d8bd0fbb240535dab6 t_90f523fd37ed07e197782f169fe4c0f30b11cbb30dbaba49b37d4fdc6c55f62a t_914f5f2bf9e341d4e1ae30181768bc04618d850ae0f664bd02c827ee2d585086 t_969f81bb24cfe8f8c0d0cd029d357e20a668c59b4650ffec771d26f47238d4f8 t_a2f5533f9d38c9f5cd3ae7b03dbfa40f0f46582c95ca0b6a242bd30a338658fe t_af30f62635a9c8235c24b5e9abfcff95ed04efea27fed3899cbbbe598e640d3a t_b321c5d9ea69c8ff8599c28657c836bb765fe80cee44c9db561e0be4387c0212 t_b39896c61bd3155b09966ce947daed82d3abbb2970baaa94be2b0788bf3edb51 t_b446686d51a794d33120daa666577b03e6bbfb8f09fce51230643d17a36c8776 t_c876c25e1b89ff497f29296ec2ae8d454f1af3c4157e98a765a816566e7296d4 t_ccdfdff82237a076f172d5ffc4775c98748b6bc50cd04c8def57b3b6a56c7726 t_d730d881c0b0d53e486dc1d87859a29fcc94c622d0aa1c59538585fed9a3da02 t_d97a40203d7d5b78e655312ed62ffd86cc660af590f5625f760a508420014667 t_d996480ef6d35f644573785affcfed2b6e9492679616f465f9aaf0d96b6f2013 t_e05215e133f5e1beeffe216380f7d13b9aa62a2c5b1161abd303be5e56809945 t_e4d31b5ec7caa1230033e2609e2845054b2e93a0927a4b2bcfc8ad00fd6dcb3b t_e94b2c8437a5809a183bb72b41f7950e0dcd95ed9eae6cb9f2ca2ba7cf12733d t_eb4e5897c1f1e56129cf3668dba0752ed0f1f3df57464080ae1c54f45b710c0a t_ec1c573cdc5770595dca182649da5887c6902e0b2d34352414b0064e08631119 t_f5003ba9aed77c3d1da4f88fc7ccfe9e59c791074656b339b73831e30899022a t_f95b20a9ed5f4c5d7bbdf656797a0b6a1852b6b9873114e416816001c0920372" tag:category="osm" tag:ignore="false">
       <segment>
         <source>step_count</source>
-        <target>step count</target>
+        <target>Anzahl der Stufen</target>
       </segment>
     </unit>
     <unit id="k_46db08e89ac2" name="key:railway:signal:shunting:form" tag:valueRefs="t_ae90713792ef6a301c6e84d62b65704c519ed636f8a88e8626e9bd77f275e79f" tag:category="osm" tag:ignore="false">
@@ -68544,15 +68544,15 @@ Errichtet A.D. 1888</source>
       </segment>
     </unit>
     <unit id="t_5bc23f3ffc67fc8f62703a7a7db2573c39752d768c6ac19dfe77db60bcc53bb3" name="value:[&quot;step_count&quot;,&quot;3&quot;]" tag:keyRef="k_a9a286cba0d8" tag:category="osm" tag:ignore="false">
-      <segment state="initial">
+      <segment state="translated">
         <source>3</source>
-        <target/>
+        <target>3 Stufen</target>
       </segment>
     </unit>
     <unit id="t_af30f62635a9c8235c24b5e9abfcff95ed04efea27fed3899cbbbe598e640d3a" name="value:[&quot;step_count&quot;,&quot;4&quot;]" tag:keyRef="k_a9a286cba0d8" tag:category="osm" tag:ignore="false">
-      <segment state="initial">
+      <segment state="translated">
         <source>4</source>
-        <target/>
+        <target>4 Stufen</target>
       </segment>
     </unit>
     <unit id="t_8a36f323768bcbdad8add3bfb1fa0b3b4755280bd31666cac640412e67b99db5" name="value:[&quot;stop&quot;,&quot;minor&quot;]" tag:keyRef="k_ef399b2d446b" tag:category="osm" tag:ignore="false">
@@ -83469,9 +83469,9 @@ Errichtet A.D. 1888</source>
       <notes>
         <note>Tag key: steps</note>
       </notes>
-      <segment state="initial">
+      <segment state="translated">
         <source>steps</source>
-        <target/>
+        <target>Treppe</target>
       </segment>
     </unit>
     <unit id="t_1d5dfa0ff588beecd42ab9b6a659a85be5497233fdfc043e71a7a71b8dd0ca53" name="key:stroller" tag:ignore="false" tag:category="osm" tag:valueRefs="t_9d40d4514eb6dc75fd92dc76bdfbb1ebccdabe236ad3f34355cdb4688dbd49b4 t_a00f7da9fbedb1be499f766d2d52d849427aa760c25d9b9d448e375442a13c1d">
@@ -131587,9 +131587,9 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
       </segment>
     </unit>
     <unit id="t_54f33058a623120b110d1c06ef9765fd9dd94fbf503695e77e000cc54586ff60" name="value:[&quot;step_count&quot;,&quot;1&quot;]" tag:ignore="false" tag:category="osm" tag:keyRef="k_a9a286cba0d8">
-      <segment state="initial">
+      <segment state="translated">
         <source>1</source>
-        <target/>
+        <target>1 Stufe</target>
       </segment>
     </unit>
     <unit id="t_576d393ec668a3095f6e43e916a4c19442a292f618682f6499fa5c81f58f0e49" name="value:[&quot;step_count&quot;,&quot;10&quot;]" tag:ignore="false" tag:category="osm" tag:keyRef="k_a9a286cba0d8">
@@ -131653,9 +131653,9 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
       </segment>
     </unit>
     <unit id="t_b446686d51a794d33120daa666577b03e6bbfb8f09fce51230643d17a36c8776" name="value:[&quot;step_count&quot;,&quot;2&quot;]" tag:ignore="false" tag:category="osm" tag:keyRef="k_a9a286cba0d8">
-      <segment state="initial">
+      <segment state="translated">
         <source>2</source>
-        <target/>
+        <target>2 Stufen</target>
       </segment>
     </unit>
     <unit id="t_75ef5a293797e0b1fcf42c3897fc5bc40e281576f66abb68daa9aa75d0b9bd00" name="value:[&quot;step_count&quot;,&quot;20&quot;]" tag:ignore="false" tag:category="osm" tag:keyRef="k_a9a286cba0d8">
@@ -140065,6 +140065,99 @@ Wiedereinfahren innerhalb 15 min gilt als ein Aufenthalt!</source>
       <segment state="translated">
         <source>&lt;5</source>
         <target>bis 5 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_a58aaae2349d8734ed0cec64a99993731878496766ea4050f9d72e76979d88c7" name="key:aspect.steps-count" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: aspect.steps-count</note>
+      </notes>
+      <segment state="translated">
+        <source>aspect.steps-count</source>
+        <target>Anzahl der Stufen von mehr als</target>
+      </segment>
+    </unit>
+    <unit id="t_cf90cfdbcb6645d62126a6982be7b604a626aa6245d5c969eaaa47a16de15f45" name="key:aspect.steps-high" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: aspect.steps-high</note>
+      </notes>
+      <segment state="translated">
+        <source>aspect.steps-high</source>
+        <target>Stufenhöhe von mehr als</target>
+      </segment>
+    </unit>
+    <unit id="t_9e70d2ea2647b6af940ec55c784f9b10e92cd00ae36d9be6f7d9f2fc475b1295" name="key:aspect.steps-narrow" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: aspect.steps-narrow</note>
+      </notes>
+      <segment state="translated">
+        <source>aspect.steps-narrow</source>
+        <target>Treppe schmaler als</target>
+      </segment>
+    </unit>
+    <unit id="t_5af5e15859a040271fc3e5b4a54d70be91aff48aaa9a63ffa427a256003c489e" name="key:step" tag:ignore="false" tag:category="custom">
+      <notes>
+        <note>Tag key: step</note>
+      </notes>
+      <segment state="translated">
+        <source>step</source>
+        <target>Stufe</target>
+      </segment>
+    </unit>
+    <unit id="t_370e4eb1a4e77b3cddc438661ccf7fecfe3202b90fb1a79416ea1b66c3e3738a" name="key:step.height" tag:ignore="false" tag:category="custom" tag:valueRefs="t_3f89a43e8d5d05e3859a01250af8006dd50649e30a85b248849418d425dab32a t_414d4b8f4b6aaba648bbd9b1dd7db221acb34f974ad62ea9703a7b14bfc9cb2a t_7e3978a039392c5d332aea02020b5afc30fc7b44975d81572865278d6e2cac68">
+      <notes>
+        <note>Tag key: step.height</note>
+      </notes>
+      <segment state="translated">
+        <source>step.height</source>
+        <target>Stufenhöhe</target>
+      </segment>
+    </unit>
+    <unit id="t_414d4b8f4b6aaba648bbd9b1dd7db221acb34f974ad62ea9703a7b14bfc9cb2a" name="value:[&quot;step.height&quot;,&quot;&lt;15&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_370e4eb1a4e77b3cddc438661ccf7fecfe3202b90fb1a79416ea1b66c3e3738a">
+      <segment state="translated">
+        <source>&lt;15</source>
+        <target>bis 15 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_7e3978a039392c5d332aea02020b5afc30fc7b44975d81572865278d6e2cac68" name="value:[&quot;step.height&quot;,&quot;&gt;15&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_370e4eb1a4e77b3cddc438661ccf7fecfe3202b90fb1a79416ea1b66c3e3738a">
+      <segment state="translated">
+        <source>&gt;15</source>
+        <target>15 bis 20 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_3f89a43e8d5d05e3859a01250af8006dd50649e30a85b248849418d425dab32a" name="value:[&quot;step.height&quot;,&quot;&gt;20&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="t_370e4eb1a4e77b3cddc438661ccf7fecfe3202b90fb1a79416ea1b66c3e3738a">
+      <segment state="translated">
+        <source>&gt;20</source>
+        <target>mehr als 20 cm</target>
+      </segment>
+    </unit>
+    <unit id="t_e94b2c8437a5809a183bb72b41f7950e0dcd95ed9eae6cb9f2ca2ba7cf12733d" name="value:[&quot;step_count&quot;,&quot;&lt;10&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_a9a286cba0d8">
+      <segment state="translated">
+        <source>&lt;10</source>
+        <target>bis 10 Stufen</target>
+      </segment>
+    </unit>
+    <unit id="t_45352efe950bde19cf060abea95aadcc6410f92e8054b6d8a2b0c9509b066f3b" name="value:[&quot;step_count&quot;,&quot;&gt;10&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_a9a286cba0d8">
+      <segment state="translated">
+        <source>&gt;10</source>
+        <target>10 bis 25 Stufen</target>
+      </segment>
+    </unit>
+    <unit id="t_5f68f9aa1f6653515a0b12aa796cc55b1c5bd9cb07b79f11d1562fb50a6e9f6d" name="value:[&quot;step_count&quot;,&quot;&gt;25&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_a9a286cba0d8">
+      <segment state="translated">
+        <source>&gt;25</source>
+        <target>mehr als 25 Stufen</target>
+      </segment>
+    </unit>
+    <unit id="t_61a1abeda4d245c328cba4d8e3cb7e863e960b3662549c2b2d5e39040acdf553" name="value:[&quot;step_count&quot;,&quot;&gt;=10&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_a9a286cba0d8">
+      <segment state="translated">
+        <source>&gt;=10</source>
+        <target>10 oder mehr Stufen</target>
+      </segment>
+    </unit>
+    <unit id="t_81e6b94706b6f69f41a97713f2a714f8aaf9c7f8c03c1b3fefdc074473bff03a" name="value:[&quot;step_count&quot;,&quot;&gt;=5&quot;]" tag:ignore="false" tag:category="custom" tag:keyRef="k_a9a286cba0d8">
+      <segment state="translated">
+        <source>&gt;=5</source>
+        <target>5 bis 9 Stufen</target>
       </segment>
     </unit>
   </file>

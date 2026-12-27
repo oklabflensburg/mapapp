@@ -206,7 +206,15 @@ if (!preg_match('/\A([^.\s]+)\.((?:[^.\s]+\.)+[^.\s]+|[^.\s]+)\z/u', $key, $matc
             if ($attribute === null) {
                 continue;
             }
-            $labels = array_merge($attribute['labels'] ?? [], $preference['labels'] ?? []);
+            // Numeric value tokens ("2") become PHP integer array keys, which
+            // array_merge renumbers instead of overwriting: merge by key so
+            // the preference labels replace the attribute's for the same token.
+            $labels = [];
+            foreach ([$attribute['labels'] ?? [], $preference['labels'] ?? []] as $source) {
+                foreach ($source as $value => $label) {
+                    $labels[(string) $value] = $label;
+                }
+            }
             $entries = [];
             foreach ($preference['values'] as $value) {
                 $entries[] = ['value' => $value, 'label' => $labels[$value] ?? $value];

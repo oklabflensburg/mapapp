@@ -1,0 +1,13 @@
+# OsmMap refactoring tasks
+
+Tasks in dataflow order: map instance first, then layers, selection, creation, save, routing UI, then the thin root. Each task ends with a green `npm run build` and, where noted, check scripts.
+
+- [ ] **T1 (R1, R4) — Scaffold and pure helpers.** Create `src/components/osmMap/`, move `PendingNode` into `types.ts`, extract `streetLineFor`, `countWayParents`, `nodeParentKey`, `withNameTag` into `lib/streetLine.ts` as pure functions taking accessors (no store imports). OsmMap.vue calls them. Verify: `npm run build`.
+- [ ] **T2 (R1) — `composables/useMapInit.ts`.** Extract Leaflet lifecycle: map creation, canvas renderer, bounds lock, tile layer, `previewCenter` view, keydown handler, teardown (returns map instance + destroy). Verify: build + map loads on dev server.
+- [ ] **T3 (R1) — `composables/useMapLayers.ts`.** Extract layer registry, render order, `MOVE_RENDER_DEBOUNCE_MS` re-render, store watches, auth-change reloads, Mercure-triggered reload stays via store subscription. Verify: build + `check-osm-render`.
+- [ ] **T4 (R1) — `composables/useMapSelection.ts`.** Extract selection state, `clearSelection`, `selectRelation`, `focusSelection`, drawer-height strip math. Verify: build + `check-node-selection`, `check-square-selection`.
+- [ ] **T5 (R1) — `composables/useNodeCreation.ts`.** Extract creation mode toggles, pending placement, parent-conflict check, `acceptBatch`/`finishBatch`/`abortCreation`, `creation` computed, batch preview computeds (`orderedBatchNodes`, `batchStreetLine`). Verify: build + `check-node-creation`, `check-direction-arrows`.
+- [ ] **T6 (R1) — `composables/useBatchSave.ts`.** Extract `savePendingNodes`; split into named steps; drop duplicated translation lookup and the `clearPendingNodes` alias (allowed cleanups). Verify: build + `check-map-editing`, `check-node-relation`.
+- [ ] **T7 (R1) — `composables/useRouteInfo.ts`.** Extract `routeSummary`, `routeWarnings`, routing/create mode exclusion. Verify: build + `check-routing` compared with baseline.
+- [ ] **T8 (R1, R4) — `controls/` components.** Create `MapControls.vue`, `DrawControls.vue`, `LocateButton.vue`; props in, events out, no store imports; move the related scoped styles along. Verify: build.
+- [ ] **T9 (R2, R5) — Thin root and removal.** Rewrite `OsmMap.vue` in `src/components/osmMap/` as composition root with unchanged public API; update the import in `HomeView.vue`; delete `src/components/OsmMap.vue`; update `Code:` lines in `flensburg-map`, `editor-observations`, `relation-parent-direction` specs. Verify: AC1–AC5 (full check-script set vs baseline + manual pass).

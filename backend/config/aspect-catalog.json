@@ -36,6 +36,62 @@
             ]
         },
         {
+            "name": "steps",
+            "sides": false,
+            "attributes": [
+                {
+                    "key": "step_count",
+                    "kind": "range",
+                    "values": [
+                        "1",
+                        "2",
+                        "3",
+                        "4",
+                        ">=5",
+                        ">=10"
+                    ],
+                    "labels": {
+                        "1": "1 Stufe",
+                        "2": "2 Stufen",
+                        "3": "3 Stufen",
+                        "4": "4 Stufen",
+                        ">=5": "5 bis 9 Stufen",
+                        ">=10": "10 oder mehr Stufen"
+                    }
+                },
+                {
+                    "key": "step.height",
+                    "kind": "range",
+                    "values": [
+                        "<15",
+                        ">15",
+                        ">20"
+                    ],
+                    "labels": {
+                        "<15": "bis 15 cm",
+                        ">15": "15 bis 20 cm",
+                        ">20": "mehr als 20 cm"
+                    }
+                },
+                {
+                    "key": "width",
+                    "kind": "range",
+                    "values": [
+                        "<80",
+                        "<100",
+                        "<150",
+                        "<200"
+                    ],
+                    "labels": {
+                        "<80": "kleiner als 80 cm",
+                        "<100": "80cm - 1 Meter",
+                        "<150": "1 Meter bis 1,5 Meter",
+                        "<200": "1,5 Meter bis 2 Meter"
+                    }
+                }
+            ]
+        },
+        {
             "name": "incline",
             "sides": false,
             "attributes": [
@@ -61,6 +117,61 @@
         }
     ],
     "preferences": [
+        {
+            "key": "aspect.steps-count",
+            "label": "Anzahl der Stufen von mehr als",
+            "type": "steps",
+            "aspect": "step_count",
+            "values": [
+                "2",
+                "3",
+                "4",
+                ">=5",
+                ">=10"
+            ],
+            "labels": {
+                "2": "1 Stufe",
+                "3": "2 Stufen",
+                "4": "3 Stufen",
+                ">=5": "4 Stufen",
+                ">=10": "9 Stufen"
+            },
+            "match": "any_element"
+        },
+        {
+            "key": "aspect.steps-high",
+            "label": "Stufenhöhe von mehr als",
+            "type": "steps",
+            "aspect": "step.height",
+            "values": [
+                ">15",
+                ">20"
+            ],
+            "labels": {
+                ">15": "15 cm",
+                ">20": "20 cm"
+            },
+            "match": "any_element"
+        },
+        {
+            "key": "aspect.steps-narrow",
+            "label": "Treppe schmaler als",
+            "type": "steps",
+            "aspect": "width",
+            "values": [
+                "<80",
+                "<100",
+                "<150",
+                "<200"
+            ],
+            "labels": {
+                "<80": "kleiner als 80 cm",
+                "<100": "kleiner als 1 Meter",
+                "<150": "kleiner als 1,5 Meter",
+                "<200": "kleiner als 2 Meter"
+            },
+            "match": "no_alternative"
+        },
         {
             "key": "aspect.incline-steep",
             "label": "Steigung von mehr als",

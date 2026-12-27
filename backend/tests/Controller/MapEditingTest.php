@@ -320,6 +320,50 @@ final class MapEditingTest extends WebTestCase
         self::assertNotContains($flat['id'], $any);
     }
 
+    public function testStepsPreferenceMatchesCorridorsWithMoreStepsThanTheSelectedThreshold(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->createUser('steps-count-admin@example.test', ['admin']));
+        // Steps describe the way itself (`sides: false`), so its keys carry
+        // no element side, and its aspects use the OSM names: step_count,
+        // step.height (OSM draft step:height) and width.
+        $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'steps.left.step_count', 'value' => '>10']]]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/node-groups', ['members' => [['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.791, 'longitude' => 9.437], ['providerNodeId' => 'n-'.bin2hex(random_bytes(4)), 'latitude' => 54.792, 'longitude' => 9.438]], 'tags' => [['key' => 'steps.step_count', 'value' => 'bogus']]]);
+        self::assertResponseStatusCodeSame(422);
+        // The other aspects save under their whole-way shape, too.
+        $this->createPart($client, ['key' => 'steps.step.height', 'value' => '>15']);
+        $this->createPart($client, ['key' => 'steps.width', 'value' => '<100']);
+        // Three stairways observed along their range: a long one with 10 or
+        // more steps, one with exactly 2 steps and a single step.
+        $long = $this->createPart($client, ['key' => 'steps.step_count', 'value' => '>=10']);
+        $medium = $this->createPart($client, ['key' => 'steps.step_count', 'value' => '2']);
+        $short = $this->createPart($client, ['key' => 'steps.step_count', 'value' => '1']);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        foreach ([$long['id'], $medium['id'], $short['id']] as $id) {
+            foreach ($em->find(NodeGroup::class, $id)->getGroupTags() as $entry) $entry->setApproved(true);
+        }
+        $em->flush();
+
+        $aspects = static::getContainer()->get(StreetPartAspects::class);
+        $ids = static fn (array $selected = []): array => array_column($aspects->routingAreas(['aspect.steps-count'], $selected)['aspect.steps-count'] ?? [], 'id');
+
+        // "Anzahl der Stufen von mehr als 9": only the long stairway.
+        self::assertSame([$long['id']], $ids(['aspect.steps-count' => '>=10']));
+        // "mehr als 1 Stufe" (the "2" bucket and every longer one): the
+        // exact-count and the long corridor, never a single step.
+        $longer = $ids(['aspect.steps-count' => '2']);
+        self::assertContains($long['id'], $longer);
+        self::assertContains($medium['id'], $longer);
+        self::assertNotContains($short['id'], $longer);
+        // Without a threshold every observed count above a single step
+        // matches; a single step is never "many steps".
+        $any = $ids();
+        self::assertContains($long['id'], $any);
+        self::assertContains($medium['id'], $any);
+        self::assertNotContains($short['id'], $any);
+    }
+
     public function testSelectedEnumValueMatchesOnlyTheChosenValue(): void
     {
         $client = static::createClient();
