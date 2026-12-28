@@ -39,6 +39,11 @@ import { locateUser, type LocationLayers, type MapStatus } from '../map/geolocat
 // Flensburg view. The view stays locked to the Flensburg area either way.
 const props = defineProps<{
   previewCenter?: { latitude: number; longitude: number; zoom?: number }
+  // Admin review preview (see HomeView): when set, only this pending
+  // observation relation is drawn — other pending relations stay hidden so
+  // overlapping pending observations cannot cover the reviewed one. Approved
+  // relations keep rendering; the reviewed relation draws last, on top.
+  reviewNodeGroupId?: number
 }>()
 
 const emit = defineEmits<{
@@ -608,8 +613,19 @@ const orderedBatchNodes = computed(() => {
 const relationPreviewPoints = computed(() =>
   orderedBatchNodes.value.map((node) => ({ latitude: node.latitude, longitude: node.longitude })))
 
+// The relations drawn on the map: everything, except in the admin review
+// preview, where only the reviewed relation's pending line (plus approved
+// relations) shows — drawn last, so nothing covers it.
+const renderedNodeGroups = computed(() => {
+  if (props.reviewNodeGroupId === undefined) {
+    return nodeGroups.groups
+  }
+  const reviewed = nodeGroups.groups.find((group) => group.id === props.reviewNodeGroupId)
+  return [...nodeGroups.groups.filter((group) => group.approved), ...(reviewed ? [reviewed] : [])]
+})
+
 function renderNodeGroups(): void {
-  nodeGroupLayer?.render(nodeGroups.groups, relationPreviewPoints.value, {
+  nodeGroupLayer?.render(renderedNodeGroups.value, relationPreviewPoints.value, {
     selectedGroupId: selectedGroupId.value,
     onSelect: areasInteractive.value ? onSelectGroup : undefined,
     previewShowsDirection: batchStreetLine.value !== null,
@@ -640,7 +656,7 @@ function scheduleRenderLayers(): void {
 }
 
 watch(
-  () => nodeGroups.groups,
+  () => renderedNodeGroups.value,
   () => renderNodeGroups(),
 )
 

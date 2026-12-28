@@ -9,7 +9,10 @@
     {% set group = entity.instance %}
     {% set frontend_url = app_frontend_url|default('http://localhost:5173')|trim('/') %}
     {% set first_member = group.members|first %}
-    {% set preview_src = frontend_url ~ '/?lat=' ~ (first_member ? first_member.node.latitude : 54.791) ~ '&lon=' ~ (first_member ? first_member.node.longitude : 9.437) ~ '&zoom=18' %}
+    {# The nodeGroup parameter asks the frontend preview to hide every other
+       pending observation relation: overlapping pending observations would
+       otherwise cover the one under review (see HomeView.vue). #}
+    {% set preview_src = frontend_url ~ '/?lat=' ~ (first_member ? first_member.node.latitude : 54.791) ~ '&lon=' ~ (first_member ? first_member.node.longitude : 9.437) ~ '&zoom=18&nodeGroup=' ~ group.id %}
     <div class="node-edit-split">
         <div class="node-edit-split-form">
             <section class="relation-review-summary">

@@ -14,7 +14,7 @@ const route = useRoute()
 // URL deep link (?lat=&lon=&zoom=) pins the start position; the admin node
 // preview uses it to open the map on a specific node. Without both
 // coordinates the app starts on the default Flensburg view.
-function queryNumber(name: 'lat' | 'lon' | 'zoom'): number {
+function queryNumber(name: 'lat' | 'lon' | 'zoom' | 'nodeGroup'): number {
   const value = route.query[name]
   return typeof value === 'string' ? Number(value) : Number.NaN
 }
@@ -23,6 +23,12 @@ const linkLongitude = queryNumber('lon')
 const previewCenter = Number.isFinite(linkLatitude) && Number.isFinite(linkLongitude)
   ? { latitude: linkLatitude, longitude: linkLongitude, zoom: queryNumber('zoom') }
   : undefined
+
+// Admin review screens pass the id of the pending observation relation under
+// review (?nodeGroup=): the map then hides every other pending relation so
+// overlapping pending observations cannot cover the reviewed one.
+const linkNodeGroup = queryNumber('nodeGroup')
+const reviewNodeGroupId = Number.isFinite(linkNodeGroup) ? linkNodeGroup : undefined
 
 // The map always starts centered on Flensburg; geolocation runs only via the
 // locate button, so no status flow is pending on load.
@@ -98,6 +104,7 @@ function onEditRelation(group: NodeGroup): void {
     <OsmMap
       ref="mapRef"
       :preview-center="previewCenter"
+      :review-node-group-id="reviewNodeGroupId"
       @status="mapStatus = $event"
       @edit-node="selectNode"
       @deselect-node="deselectNode"
