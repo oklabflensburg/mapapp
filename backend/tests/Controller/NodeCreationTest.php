@@ -267,7 +267,7 @@ final class NodeCreationTest extends WebTestCase
         self::assertNotContains($tagged['id'], $ids);
 
         // The queue lists only nodes with unapproved tags, not tagless ones.
-        $client->loginUser($this->createUser('node-review-admin@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('node-review-admin@example.test', ['admin']));
         $client->request('GET', '/admin/pending-observations');
         $client->followRedirect();
         self::assertResponseIsSuccessful();
@@ -319,7 +319,7 @@ final class NodeCreationTest extends WebTestCase
         }
         $manager->flush();
 
-        $client->loginUser($this->createUser('custom-tags-review-admin@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('custom-tags-review-admin@example.test', ['admin']));
         $client->request('GET', '/admin/pending-observations');
         $client->followRedirect();
         self::assertResponseIsSuccessful();

@@ -94,7 +94,7 @@ final class MapEditingTest extends WebTestCase
 
         // The review queue lists the pending observation; approving it
         // publishes exactly that observation.
-        $client->loginUser($this->createUser('structured-admin@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('structured-admin@example.test', ['admin']));
         $em = static::getContainer()->get('doctrine')->getManager();
         $group = $em->find(NodeGroup::class, $narrow['id']);
         $approvedId = null;

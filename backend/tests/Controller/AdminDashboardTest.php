@@ -10,7 +10,7 @@ final class AdminDashboardTest extends WebTestCase
 
     private function loginAdmin($client): void
     {
-        $client->loginUser($this->createUser('admin-dashboard-test@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('admin-dashboard-test@example.test', ['admin']));
     }
 
     public function testAdminDashboardRedirectsAnonymousVisitorsToTheLoginForm(): void
@@ -24,7 +24,7 @@ final class AdminDashboardTest extends WebTestCase
     public function testAdminDashboardShowsStyledDeniedPageForEditors(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->createUser('editor-admin-test@example.test', ['editor']), 'admin');
+        $client->loginUser($this->createUser('editor-admin-test@example.test', ['editor']));
         $client->request('GET', '/admin');
 
         self::assertResponseStatusCodeSame(403);

@@ -103,10 +103,10 @@ final class ModerationDeclineTest extends WebTestCase
         $screen = $area ? 'pending-relation-observation' : 'pending-observation';
         $reviewUrl = '/admin/'.$screen.'/'.$scope->getId().'/edit';
 
-        $client->loginUser($editor, 'admin');
+        $client->loginUser($editor);
         $client->request('POST', $url);
         self::assertResponseStatusCodeSame(403);
-        $client->loginUser($admin, 'admin');
+        $client->loginUser($admin);
         $client->request('POST', $url, ['_token' => 'invalid']);
         self::assertResponseStatusCodeSame(403);
         $client->request('GET', $reviewUrl);

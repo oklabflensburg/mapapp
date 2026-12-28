@@ -69,4 +69,28 @@ final class AdminLoginFormTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('title', 'Users');
     }
+
+    public function testFormLoginAlsoAuthenticatesTheApiFirewall(): void
+    {
+        // The review screens embed the frontend map in an iframe; its /api
+        // calls must see the admin logged in through the admin form, so the
+        // firewalls share their security context (see security.yaml).
+        $client = static::createClient();
+        $this->createUser(self::ADMIN_EMAIL, ['admin'], self::ADMIN_PASSWORD);
+        $client->request('GET', '/admin/login');
+        $csrfToken = $this->fetchCsrfToken($client);
+
+        $client->request('POST', '/admin/login', [
+            'email' => self::ADMIN_EMAIL,
+            'password' => self::ADMIN_PASSWORD,
+            '_csrf_token' => $csrfToken,
+        ]);
+        self::assertResponseRedirects('/admin');
+
+        $client->request('GET', '/api/me');
+        self::assertResponseIsSuccessful();
+        $me = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(self::ADMIN_EMAIL, $me['user']['email']);
+        self::assertContains('ROLE_ADMIN', $me['user']['roles']);
+    }
 }

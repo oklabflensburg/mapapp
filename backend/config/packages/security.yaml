@@ -26,8 +26,13 @@ security:
             security: false
         # The EasyAdmin UI is session-based with its own login form, so it
         # stays independent from the stateless-leaning JSON login of the API.
+        # Sharing the security context with the API firewall means one login
+        # authenticates both: the review screens embed the frontend map in an
+        # iframe, and its /api calls must see the admin — otherwise the preview
+        # shows the login button instead of the pending observations.
         admin:
             pattern: ^/admin
+            context: main
             lazy: true
             provider: app_user_provider
             form_login:

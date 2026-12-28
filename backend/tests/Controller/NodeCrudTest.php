@@ -19,7 +19,7 @@ final class NodeCrudTest extends WebTestCase
         $admin = $this->createUser('admin-node-unapproved@example.test', ['admin']);
         $editorOne = $this->createUser('editor-node-unapproved-one@example.test', ['editor']);
         $editorTwo = $this->createUser('editor-node-unapproved-two@example.test', ['editor']);
-        $client->loginUser($admin, 'admin');
+        $client->loginUser($admin);
 
         $entityManager = static::getContainer()->get('doctrine')->getManager();
 
@@ -152,7 +152,7 @@ final class NodeCrudTest extends WebTestCase
     public function testNodeFormPagesRender(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->createUser('admin-node-form@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('admin-node-form@example.test', ['admin']));
 
         // The association selects stringify the referenced entities, so the
         // tables need at least one row each.
@@ -198,7 +198,7 @@ final class NodeCrudTest extends WebTestCase
     {
         $client = static::createClient();
         $admin = $this->createUser('admin-node-edit@example.test', ['admin']);
-        $client->loginUser($admin, 'admin');
+        $client->loginUser($admin);
 
         $entityManager = static::getContainer()->get('doctrine')->getManager();
 

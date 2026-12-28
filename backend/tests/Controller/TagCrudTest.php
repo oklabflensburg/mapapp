@@ -12,7 +12,7 @@ final class TagCrudTest extends WebTestCase
     public function testTagEditPageHasNoGlobalApprovalToggle(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->createUser('admin-tag-crud@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('admin-tag-crud@example.test', ['admin']));
 
         $entityManager = static::getContainer()->get('doctrine')->getManager();
         $tag = new Tag();

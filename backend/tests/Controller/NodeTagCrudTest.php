@@ -18,7 +18,7 @@ final class NodeTagCrudTest extends WebTestCase
         $client = static::createClient();
         $admin = $this->createUser('admin-node-tag@example.test', ['admin']);
         $editor = $this->createUser('editor-node-tag@example.test', ['editor']);
-        $client->loginUser($admin, 'admin');
+        $client->loginUser($admin);
 
         $entityManager = static::getContainer()->get('doctrine')->getManager();
 

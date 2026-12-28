@@ -18,7 +18,7 @@ final class PendingObservationCrudTest extends WebTestCase
         $client = static::createClient();
         $admin = $this->createUser('admin-pending@example.test', ['admin']);
         $editor = $this->createUser('editor-pending@example.test', ['editor']);
-        $client->loginUser($admin, 'admin');
+        $client->loginUser($admin);
 
         $entityManager = static::getContainer()->get('doctrine')->getManager();
 

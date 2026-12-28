@@ -219,7 +219,7 @@ final class TagApprovalCleanupTest extends WebTestCase
         $otherNode = $this->createNode('tag-approval-other-'.$identity);
         $frenchElsewhere = $this->addTag($otherNode, 'cuisine', 'french-'.$identity, false);
 
-        $client->loginUser($this->createUser('admin-tag-approval@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('admin-tag-approval@example.test', ['admin']));
         $this->approveNodeTag($client, $french);
 
         $manager = static::getContainer()->get('doctrine')->getManager();
@@ -290,7 +290,7 @@ final class TagApprovalCleanupTest extends WebTestCase
         $this->createRelationTag($sameRangeGroup, 'lit', 'yes-'.$identity, false, $otherEditor);
         $manager->flush();
 
-        $client->loginUser($this->createUser('admin-tag-approval-relation@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('admin-tag-approval-relation@example.test', ['admin']));
         $this->approveGroupTag($client, $cobblestone);
 
         $manager->clear();

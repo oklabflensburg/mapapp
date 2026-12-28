@@ -90,7 +90,7 @@ final class NodeApprovalUpdateTest extends WebTestCase
         $manager->persist($nodeTag);
         $manager->flush();
 
-        $client->loginUser($this->createUser('admin-approval-update@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('admin-approval-update@example.test', ['admin']));
         $this->approveNodeTag($client, $nodeTag);
 
         // The kernel reboots per request; the container that served the

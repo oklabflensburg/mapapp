@@ -12,7 +12,7 @@ final class RoutePreferenceTagCrudTest extends WebTestCase
     public function testAdminCanExposeATagAsRoutePreferenceSetting(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->createUser('admin-route-preference@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('admin-route-preference@example.test', ['admin']));
 
         $crawler = $client->request('GET', '/admin/route-preference-tag/new');
 
@@ -46,7 +46,7 @@ final class RoutePreferenceTagCrudTest extends WebTestCase
     public function testEditorsAreDenied(): void
     {
         $client = static::createClient();
-        $client->loginUser($this->createUser('editor-route-preference@example.test', ['editor']), 'admin');
+        $client->loginUser($this->createUser('editor-route-preference@example.test', ['editor']));
 
         $client->request('GET', '/admin/route-preference-tag');
 

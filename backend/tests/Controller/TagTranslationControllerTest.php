@@ -45,7 +45,7 @@ final class TagTranslationControllerTest extends WebTestCase
                 TagTranslationCatalog::valueId('wheelchair', 'yes') => ['source' => 'Yes', 'note' => 'Tag value: wheelchair=yes', 'target' => $locale === 'de' ? 'Ja' : 'Yes'],
             ], linkReferences: true);
         }
-        $client->loginUser($this->createUser('translation-editor-admin@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('translation-editor-admin@example.test', ['admin']));
 
         return $client;
     }
@@ -367,7 +367,7 @@ final class TagTranslationControllerTest extends WebTestCase
         $client = static::createClient();
         $client->request('GET', '/admin/translations');
         self::assertResponseRedirects('/admin/login');
-        $client->loginUser($this->createUser('translation-editor-user@example.test', ['editor']), 'admin');
+        $client->loginUser($this->createUser('translation-editor-user@example.test', ['editor']));
         $client->request('GET', '/admin/translations');
         self::assertResponseStatusCodeSame(403);
         $client->request('POST', '/admin/translations', ['translations' => ['entries' => []]]);

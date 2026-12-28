@@ -64,7 +64,7 @@ final class ObservationTranslationTest extends WebTestCase
 
     private function review(KernelBrowser $client): \Symfony\Component\DomCrawler\Crawler
     {
-        $client->loginUser($this->createUser('observation-translation-reviewer@example.test', ['admin']), 'admin');
+        $client->loginUser($this->createUser('observation-translation-reviewer@example.test', ['admin']));
         $crawler = $client->request('GET', '/admin/pending-observation/'.$this->nodeId.'/edit');
         self::assertResponseIsSuccessful();
 
