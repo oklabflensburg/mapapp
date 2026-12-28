@@ -130,7 +130,6 @@ function close(): void {
         v-model:save-attempted="saveAttempted"
         :node="node"
         :plain="isRelation"
-        :approved-rows="rows"
       />
     </fieldset>
 

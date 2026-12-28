@@ -69,44 +69,86 @@ final class NodeGroupManager
                 if ($request->members === []) {
                     throw new UnprocessableEntityHttpException('An observation needs at least one point.');
                 }
-                $group = new NodeGroup();
-                $group->setCreatedByUser($this->defaultUser());
-                $this->entityManager->persist($group);
-            } elseif (!$this->currentUserIsAdmin()) {
-                // Approval freezes the observation relation for editors;
-                // admins may still correct it.
-                foreach ($group->getGroupTags() as $entry) {
-                    if ($entry->isApproved()) {
-                        throw new UnprocessableEntityHttpException('Approved observations are read-only.');
-                    }
-                }
-            }
-
-            // A null name keeps the current one; an empty string clears it.
-            if ($request->name !== null) {
-                $trimmed = trim($request->name);
-                $group->setName($trimmed === '' ? null : $trimmed);
-            }
-
-            // The observation's range: supplied members replace the current
-            // ones, so an observation can move its extent without touching
-            // any other observation. The deletions flush first: the members'
-            // unique constraint would otherwise see old and new rows at once.
-            if ($request->members !== []) {
-                foreach ($group->getMembers()->toArray() as $member) {
-                    $group->getMembers()->removeElement($member);
-                    $this->entityManager->remove($member);
-                }
-                if ($group->getMembers()->count() === 0 && $request->id !== null) {
-                    $this->entityManager->flush();
-                }
+                // Saving the same observation as another editor's pending
+                // one (same key/value over the same ordered range) confirms
+                // that observation instead of opening a duplicate relation:
+                // the admin queue then shows one pending observation whose
+                // count is the number of confirming editors.
+                $members = [];
                 foreach ($request->memberRequests() as $reference) {
-                    $node = $this->resolveMember($reference->id, $reference->providerNodeId, $reference->latitude, $reference->longitude);
-                    $member = $group->addMember($node);
-                    if ($member !== null) {
-                        $this->entityManager->persist($member);
+                    $members[] = $this->resolveMember($reference->id, $reference->providerNodeId, $reference->latitude, $reference->longitude);
+                }
+                if ($request->tags !== []) {
+                    $twin = $this->findPendingTwin($members, $request->tags[0]);
+                    if ($twin !== null) {
+                        $group = $twin;
+                        $created = false;
                     }
                 }
+                if ($group !== null) {
+                    // The twin already covers the requested range; an editor
+                    // may not touch its other content either.
+                    if (!$this->currentUserIsAdmin()) {
+                        foreach ($group->getGroupTags() as $entry) {
+                            if ($entry->isApproved()) {
+                                throw new UnprocessableEntityHttpException('Approved observations are read-only.');
+                            }
+                        }
+                    }
+                } else {
+                    $group = new NodeGroup();
+                    $group->setCreatedByUser($this->defaultUser());
+                    $this->entityManager->persist($group);
+                    foreach ($members as $node) {
+                        $member = $group->addMember($node);
+                        if ($member !== null) {
+                            $this->entityManager->persist($member);
+                        }
+                    }
+                }
+            }
+
+            if ($request->id !== null) {
+                if (!$this->currentUserIsAdmin()) {
+                    // Approval freezes the observation relation for editors;
+                    // admins may still correct it.
+                    foreach ($group->getGroupTags() as $entry) {
+                        if ($entry->isApproved()) {
+                            throw new UnprocessableEntityHttpException('Approved observations are read-only.');
+                        }
+                    }
+                }
+
+                // A null name keeps the current one; an empty string clears it.
+                if ($request->name !== null) {
+                    $trimmed = trim($request->name);
+                    $group->setName($trimmed === '' ? null : $trimmed);
+                }
+
+                // The observation's range: supplied members replace the current
+                // ones, so an observation can move its extent without touching
+                // any other observation. The deletions flush first: the members'
+                // unique constraint would otherwise see old and new rows at once.
+                if ($request->members !== []) {
+                    foreach ($group->getMembers()->toArray() as $member) {
+                        $group->getMembers()->removeElement($member);
+                        $this->entityManager->remove($member);
+                    }
+                    if ($group->getMembers()->count() === 0) {
+                        $this->entityManager->flush();
+                    }
+                    foreach ($request->memberRequests() as $reference) {
+                        $node = $this->resolveMember($reference->id, $reference->providerNodeId, $reference->latitude, $reference->longitude);
+                        $member = $group->addMember($node);
+                        if ($member !== null) {
+                            $this->entityManager->persist($member);
+                        }
+                    }
+                }
+            } elseif ($request->name !== null && trim($request->name) !== '' && $group->getName() === null) {
+                // A confirmation may name an unnamed pending relation; an
+                // existing name is the original creator's and stays.
+                $group->setName(trim($request->name));
             }
 
             $this->entityManager->flush();
@@ -168,7 +210,8 @@ final class NodeGroupManager
 
     /**
      * A relation without a single approved tag is still pending review, so
-     * only the user who created it sees it listed — mirroring the node rule.
+     * only those who contributed to it see it listed — its creator and every
+     * editor whose pending observation it carries — mirroring the node rule.
      * Admins see every relation, so the map also shows the observations
      * awaiting their review.
      */
@@ -184,7 +227,18 @@ final class NodeGroupManager
             return false;
         }
 
-        return $this->currentUserIsAdmin() || $group->getCreatedByUser() === $user;
+        if ($this->currentUserIsAdmin() || $group->getCreatedByUser() === $user) {
+            return true;
+        }
+
+        // A confirming editor holds a pending row on the relation too.
+        foreach ($group->getGroupTags() as $groupTag) {
+            if ($groupTag->getCreatedByUser() === $user) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function resolveMember(?int $id, ?string $providerNodeId, ?float $latitude, ?float $longitude): Node
@@ -214,10 +268,11 @@ final class NodeGroupManager
     }
 
     /**
-     * Sets the relation's one observation tag. An exact echo of what the
-     * relation (or an approved twin relation with the same member range)
-     * already carries creates no new pending observation; anything else
-     * replaces the current user's row.
+     * Sets the relation's one observation tag. An exact echo of published
+     * content — or of the user's own row — creates no new pending
+     * observation; another editor's pending row with the same content is
+     * *confirmed* by adding the user's own row to it (the review queue
+     * counts the rows). Anything else replaces the current user's row.
      *
      * @param array{key: string, value: string} $entry
      */
@@ -225,10 +280,12 @@ final class NodeGroupManager
     {
         $user = $this->defaultUser();
         foreach ($group->getGroupTags() as $groupTag) {
-            if ($groupTag->getTag()->getKey() === $entry['key'] && $groupTag->getTag()->getValue() === $entry['value']) {
+            $sameContent = $groupTag->getTag()->getKey() === $entry['key']
+                && $groupTag->getTag()->getValue() === $entry['value'];
+            if ($sameContent && ($groupTag->isApproved() || $groupTag->getCreatedByUser() === $user)) {
                 return; // The relation already publishes exactly this content.
             }
-            if ($groupTag->getCreatedByUser() !== $user) {
+            if ($sameContent || $groupTag->getCreatedByUser() !== $user) {
                 continue;
             }
             $group->getGroupTags()->removeElement($groupTag);
@@ -245,6 +302,42 @@ final class NodeGroupManager
             }
             $this->entityManager->persist($groupTag);
         }
+    }
+
+    /**
+     * Finds a pending observation with the same key/value over the same
+     * ordered member range: saving that observation again confirms it
+     * instead of opening a duplicate relation.
+     *
+     * @param list<Node> $members the requested range, already resolved
+     * @param array{key: string, value: string} $entry
+     */
+    private function findPendingTwin(array $members, array $entry): ?NodeGroup
+    {
+        $signature = [];
+        foreach ($members as $node) {
+            if ($node->getId() === null) {
+                // A node that is not saved yet cannot be part of an
+                // existing relation's range.
+                return null;
+            }
+            $signature[] = 'id:'.$node->getId();
+        }
+
+        foreach ($this->nodeGroupRepository->findAllOrderedByRecentUpdate() as $other) {
+            if ($this->rangeSignature($other) !== $signature) {
+                continue;
+            }
+            foreach ($other->getGroupTags() as $groupTag) {
+                if (!$groupTag->isApproved()
+                    && $groupTag->getTag()->getKey() === $entry['key']
+                    && $groupTag->getTag()->getValue() === $entry['value']) {
+                    return $other;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -292,6 +385,7 @@ final class NodeGroupManager
         $tags = [];
         $observations = [];
         $approved = false;
+        $seen = [];
         $user = $this->currentUser();
         foreach ($group->getGroupTags() as $groupTag) {
             $approved = $approved || $groupTag->isApproved();
@@ -299,6 +393,13 @@ final class NodeGroupManager
                 continue;
             }
             $tag = $groupTag->getTag();
+            // Several editors can hold the same observation on one relation
+            // (its confirmations); it is one observation to display.
+            $pair = $tag->getKey()."\0".$tag->getValue();
+            if (isset($seen[$pair])) {
+                continue;
+            }
+            $seen[$pair] = true;
             $tags[] = ['key' => $tag->getKey(), 'value' => $tag->getValue()];
             if (!$groupTag->isApproved()) {
                 $observations[] = ['key' => $tag->getKey(), 'value' => $tag->getValue()];

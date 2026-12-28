@@ -363,6 +363,107 @@ final class NodeGroupControllerTest extends WebTestCase
         self::assertFalse($matching[0]['approved']);
     }
 
+    public function testSavingTheSamePendingObservationConfirmsItInsteadOfDuplicatingIt(): void
+    {
+        $client = static::createClient();
+        $editorOne = $this->createUser(self::EDITOR_EMAIL, ['editor']);
+        $editorTwo = $this->createUser('editor-two@example.test', ['editor']);
+
+        $client->loginUser($editorOne);
+        $first = $this->save($client, [
+            'members' => [$this->memberPayload(), $this->memberPayload()],
+            'tags' => [['key' => 'surface', 'value' => 'cobblestone']],
+        ], 201);
+
+        // The second editor observes the same key/value on the same ordered
+        // range: the save confirms the pending observation instead of
+        // opening a duplicate relation.
+        $client->loginUser($editorTwo);
+        $second = $this->save($client, [
+            'members' => array_map(static fn (array $member): array => ['id' => $member['id']], $first['members']),
+            'tags' => [['key' => 'surface', 'value' => 'cobblestone']],
+        ], 200);
+
+        self::assertSame($first['id'], $second['id']);
+        self::assertSame([['key' => 'surface', 'value' => 'cobblestone']], $second['observations']);
+
+        // One relation holds the one pending observation, confirmed by both
+        // editors' rows.
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $group = $entityManager->find(NodeGroup::class, $first['id']);
+        $rowsByEmail = [];
+        foreach ($group->getGroupTags() as $groupTag) {
+            self::assertFalse($groupTag->isApproved());
+            $rowsByEmail[$groupTag->getCreatedByUser()->getEmail()] = $groupTag->getTag()->getKey().'='.$groupTag->getTag()->getValue();
+        }
+        self::assertSame(['surface=cobblestone', 'surface=cobblestone'], array_values($rowsByEmail));
+        self::assertSame([self::EDITOR_EMAIL, 'editor-two@example.test'], array_keys($rowsByEmail));
+
+        // The admin list shows one relation with the observation once.
+        $client->loginUser($this->createUser('admin@example.test', ['admin']));
+        $client->request('GET', '/api/node-groups');
+        self::assertResponseIsSuccessful();
+        $list = json_decode((string) $client->getResponse()->getContent(), true);
+        $matching = array_values(array_filter(
+            $list,
+            static fn (array $entry): bool => $entry['id'] === $first['id'],
+        ));
+        self::assertCount(1, $matching);
+        self::assertSame([['key' => 'surface', 'value' => 'cobblestone']], $matching[0]['tags']);
+        self::assertSame([['key' => 'surface', 'value' => 'cobblestone']], $matching[0]['observations']);
+
+        // A confirming editor sees the relation they contributed to.
+        $client->loginUser($editorTwo);
+        $client->request('GET', '/api/node-groups');
+        self::assertResponseIsSuccessful();
+        $list = json_decode((string) $client->getResponse()->getContent(), true);
+        $matching = array_values(array_filter(
+            $list,
+            static fn (array $entry): bool => $entry['id'] === $first['id'],
+        ));
+        self::assertCount(1, $matching);
+    }
+
+    public function testApprovingAConfirmedObservationPublishesItOnce(): void
+    {
+        $client = static::createClient();
+        $editorOne = $this->createUser(self::EDITOR_EMAIL, ['editor']);
+        $editorTwo = $this->createUser('editor-two@example.test', ['editor']);
+
+        $client->loginUser($editorOne);
+        $first = $this->save($client, [
+            'members' => [$this->memberPayload(), $this->memberPayload()],
+            'tags' => [['key' => 'surface', 'value' => 'cobblestone']],
+        ], 201);
+
+        $client->loginUser($editorTwo);
+        $this->save($client, [
+            'members' => array_map(static fn (array $member): array => ['id' => $member['id']], $first['members']),
+            'tags' => [['key' => 'surface', 'value' => 'cobblestone']],
+        ], 200);
+
+        // Approving the observation once publishes it for both confirming
+        // editors: the superseding rows collapse into the approved one.
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $group = $entityManager->find(NodeGroup::class, $first['id']);
+        $approvedOne = false;
+        foreach ($group->getGroupTags() as $groupTag) {
+            if (!$approvedOne) {
+                $groupTag->setApproved(true);
+                $approvedOne = true;
+            }
+        }
+        $entityManager->flush();
+
+        $entityManager->clear();
+        $group = $entityManager->find(NodeGroup::class, $first['id']);
+        $rows = [];
+        foreach ($group->getGroupTags() as $groupTag) {
+            $rows[] = [$groupTag->isApproved(), $groupTag->getTag()->getKey().'='.$groupTag->getTag()->getValue()];
+        }
+        self::assertSame([[true, 'surface=cobblestone']], $rows);
+    }
+
     private function setGroupTagApproval(int $groupId, string $key, string $value, bool $approved): void
     {
         $entityManager = static::getContainer()->get('doctrine')->getManager();

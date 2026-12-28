@@ -98,7 +98,10 @@ final class PendingObservationListController extends AbstractController
                 if ($groupTag->isApproved()) {
                     continue;
                 }
-                $unapproved[(string) $groupTag->getTag()] = true;
+                // A pending observation shared by several editors is one
+                // row: the count is the number of confirming rows.
+                $tag = (string) $groupTag->getTag();
+                $unapproved[$tag] = ($unapproved[$tag] ?? 0) + 1;
                 $latest = $latest === null ? $groupTag->getTag()->getUpdatedAt() : max($latest, $groupTag->getTag()->getUpdatedAt());
             }
             if ($unapproved === []) {
@@ -107,7 +110,11 @@ final class PendingObservationListController extends AbstractController
             $rows[] = [
                 'type' => 'Area',
                 'label' => $group->getName() ?? ('Area #'.$group->getId()),
-                'tags' => implode(', ', array_keys($unapproved)),
+                'tags' => implode(', ', array_map(
+                    static fn (string $tag, int $count): string => $count > 1 ? $tag.' ×'.$count : $tag,
+                    array_keys($unapproved),
+                    $unapproved,
+                )),
                 'creator' => (string) $group->getCreatedByUser(),
                 'changedAt' => $latest,
                 'reviewUrl' => $this->reviewUrl(PendingRelationObservationCrudController::class, $group->getId()),

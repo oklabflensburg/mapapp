@@ -118,20 +118,27 @@ final class PendingRelationObservationCrudController extends AbstractCrudControl
                 ));
             });
         yield AssociationField::new('createdByUser');
-        // Only the tags that made the relation show up in this queue.
+        // Only the tags that made the relation show up in this queue. The
+        // same pending observation can be held by several editors (its
+        // confirmations); it is listed once with their count.
         yield AssociationField::new('groupTags')
             ->hideOnForm()
             ->setLabel('Unapproved tags')
             ->formatValue(static function ($groupTags): string {
                 $groupTags = $groupTags instanceof Collection ? $groupTags->toArray() : [];
 
-                $unapproved = array_filter(
-                    $groupTags,
-                    static fn (NodeGroupTag $groupTag): bool => !$groupTag->isApproved(),
-                );
+                $unapproved = [];
+                foreach ($groupTags as $groupTag) {
+                    if (!$groupTag->isApproved()) {
+                        continue;
+                    }
+                    $tag = (string) $groupTag->getTag();
+                    $unapproved[$tag] = ($unapproved[$tag] ?? 0) + 1;
+                }
 
                 return implode(', ', array_map(
-                    static fn (NodeGroupTag $groupTag): string => (string) $groupTag->getTag(),
+                    static fn (string $tag, int $count): string => $count > 1 ? $tag.' ×'.$count : $tag,
+                    array_keys($unapproved),
                     $unapproved,
                 ));
             });

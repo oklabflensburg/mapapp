@@ -34,8 +34,11 @@
  *    its own relation, never a re-key of an existing observation.
  *  - Approved aspects show as tag info in the panel, not as locked selects;
  *    a row without any editable content left is not rendered at all.
- *  - The wizard skips attributes already approved for the same type+side, so
- *    contributors cannot duplicate approved content.
+ *  - The wizard also offers attributes already approved for the same
+ *    type+side: saving a different value proposes a correction, a new
+ *    pending observation relation for review. An exact echo of the
+ *    approved value stays an echo (the backend approves it, no new
+ *    observation).
  *
  * States: aspect types come from the editing-catalog store; loading, failed
  * (with reload button) and empty-catalog states are rendered inline.
@@ -114,13 +117,7 @@ const draftValues = ref(new Map<string, string>())
 
 const draftTypeLabel = computed(() => typeOptions.value.find(option => option.name === draftType.value)?.label ?? draftType.value)
 const draftWholeWay = computed(() => isWholeWayType(draftType.value))
-const matchingRows = computed(() => rows.value.filter(row => row.type === draftType.value
-  && row.side === (draftWholeWay.value ? undefined : draftSide.value)))
-const draftAttributes = computed(() => {
-  const attributes = types.value.find(type => type.name === draftType.value)?.attributes ?? []
-  const approved = new Set(matchingRows.value.flatMap(row => row.approvedKeys))
-  return attributes.filter(attribute => !approved.has(attribute.key))
-})
+const draftAttributes = computed(() => types.value.find(type => type.name === draftType.value)?.attributes ?? [])
 const hasDraftValues = computed(() => draftAttributes.value.some(attribute => draftValues.value.get(attribute.key)))
 defineExpose({ hasDraftValues })
 

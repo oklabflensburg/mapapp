@@ -50,9 +50,11 @@ The change: **one observation = one node relation.** Each observation — a stre
 - Editing an observation means editing its value or its range — never another observation's state.
 
 ### R5 — Visibility, approval and supersession per observation
-- Unapproved observation relations are visible only to their creator and to admins (who review the pending observations on the map); approved ones to everyone (including anonymous), otherwise mirroring today's per-tag rules.
+- Unapproved observation relations are visible only to those who contributed to them — their creator and every editor holding a pending row on the relation — and to admins (who review the pending observations on the map); approved ones to everyone (including anonymous), otherwise mirroring today's per-tag rules.
+- **Confirmations, not duplicates** (clarified 2026-12): saving an observation identical to another editor's *pending* one — same key/value over the same ordered member range — does not open a second relation; the save adds the saver's own `NodeGroupTag` row to the existing relation. The review queue shows one pending observation whose count is the number of confirming rows, and approving it once publishes it for all confirmers (supersession removes the sibling rows). Different values or ranges still open separate pending observations, and the approved-echo rule is unchanged.
 - Admin approval publishes the one observation; admins still self-approve their own saves on that relation only.
-- Supersession narrows to the same observation identity: approving an observation removes other unapproved observations with the **same key on the same range** (identical ordered members on the same parent way). An unapproved same-key observation with a *different* range is never removed.
+- Supersession narrows to the same observation identity: approving an observation removes other observations with the **same key on the same range** (identical ordered members on the same parent way) — both unapproved competing values and the previously approved value, so approving a **correction** (same key, same range, different value) replaces the old approved observation instead of leaving two contradictory approved values. A same-key observation with a *different* range is never removed.
+- Corrections of approved observations stay creatable: an approved aspect or whole-way key is offered again by the editor (wizard and suggestion dropdown), and saving a different value creates a new pending observation relation for review; an exact echo of the approved value stays an echo (no new observation).
 - Approval no longer approves/locks anything but the observation's own relation (the former cross-section freeze per relation disappears with the composite).
 
 ### R6 — Point and whole-way observations become relations
@@ -63,7 +65,7 @@ The change: **one observation = one node relation.** Each observation — a stre
 ### R7 — API and moderation
 - `POST /api/node-groups` becomes a single-observation contract: members + `name` (optional metadata) + at most one tag (see R1). Updates allow changing the tag value and/or the member range of an existing observation relation; `DELETE /api/node-groups/{id}` removes one.
 - Responses keep today's shape, with `tags`/`observations` now holding at most one entry per relation.
-- Moderation lists one row per pending observation relation; the pending node-observation admin flow remains for pending node metadata (names). Approve/decline act on the one observation.
+- Moderation lists one row per pending observation relation, with the number of confirming editors as the observation's count; the pending node-observation admin flow remains for pending node metadata (names). Approve/decline act on the one observation.
 - The admin **update-vs-add mapping** of [aspect-observation-mapping](../aspect-observation-mapping/spec.md) is retired (there is no populated cross-section within a relation to map onto), and so is the [relation-merge](../relation-merge/spec.md) feature (a single-tag relation has no competing keys; overlaps between editors are resolved by per-observation approval and supersession).
 - Translation proposals attach to the observation's own tag, as today: the relation save carries `translationLocale` and `translations` with the same shape and conflicts (HTTP 409) as node saves.
 

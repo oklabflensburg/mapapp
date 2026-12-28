@@ -11,11 +11,13 @@ use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
 
 /**
- * Once a tag is approved on a node or relation, unapproved tags with the same
- * key on that same node or relation are superseded and get removed. Approval
- * is per node/relation, so the cleanup only ever touches the entity the
- * approval happened on. Nodes have no separate approval step: a node becomes
- * approved as soon as one of its tags is approved.
+ * Once a tag is approved on a node or relation, tags with the same key on
+ * that same node or relation, and observation relations covering the same
+ * range, are superseded and get removed — including a previously approved
+ * observation there: approving a correction replaces the old value.
+ * Approval is per node/relation, so the cleanup only ever touches the
+ * entity the approval happened on. Nodes have no separate approval step:
+ * a node becomes approved as soon as one of its tags is approved.
  */
 #[AsDoctrineListener(event: Events::onFlush)]
 final class TagApprovalListener
@@ -76,8 +78,10 @@ final class TagApprovalListener
     }
 
     /**
-     * Removes the relation's unapproved tags that compete with the approved
-     * tag for the same key.
+     * Removes the tags superseded by the approved one: the relation's own
+     * unapproved tags of the same key, and every same-key observation —
+     * pending or previously approved — whose relation covers the same range,
+     * so approving a correction replaces the old approved value.
      */
     private function removeSupersededTagsOnGroup(NodeGroupTag $approvedGroupTag, EntityManagerInterface $entityManager): void
     {
@@ -92,19 +96,22 @@ final class TagApprovalListener
             $entityManager->remove($other);
         }
 
-        // Supersession is scoped to the observation identity: an unapproved
-        // same-key observation is only removed when its relation covers the
-        // same range. A different range is an independent observation and
-        // keeps its pending state. Since relations carry exactly one tag,
-        // loading the group's unapproved rows of this key is enough.
+        // Supersession is scoped to the observation identity: a same-key
+        // observation is only removed when its relation covers the same
+        // range. A different range is an independent observation and keeps
+        // its state. This replaces a previously approved value on the same
+        // range when a correction is approved, so the map and routing never
+        // see two approved values for one key on one range. Since relations
+        // carry exactly one tag, loading the group's rows of this key is
+        // enough.
         $signature = $this->rangeSignature($group);
         $candidates = $entityManager->createQuery(
             'SELECT gt, g FROM '.NodeGroupTag::class.' gt'
             .' JOIN gt.group g JOIN gt.tag t'
-            .' WHERE t.key = :key AND gt.approved = false'
+            .' WHERE t.key = :key'
         )->setParameter('key', $approvedTag->getKey())->getResult();
         foreach ($candidates as $candidate) {
-            if (!($candidate instanceof NodeGroupTag) || $candidate === $approvedGroupTag) {
+            if (!($candidate instanceof NodeGroupTag) || $candidate === $approvedGroupTag || $candidate->getGroup() === $group) {
                 continue;
             }
             if ($this->rangeSignature($candidate->getGroup()) !== $signature) {

@@ -18,8 +18,6 @@ const props = defineProps<{
   node: NodeEditTarget | null
   // Relation observations are plain key/value pairs without translations.
   plain?: boolean
-  // Approved tag rows of the same draft; their keys are not suggested again.
-  approvedRows: TagRow[]
 }>()
 
 // The panel owns the observation draft rows because they are part of the
@@ -44,15 +42,17 @@ const observationChoices = computed(() => way.value
   ? (catalog.wayVocabularies[props.node?.osmTags.highway ?? ''] ?? [])
   : [])
 
-// The admin-exposed default tags not yet on the element (neither as an
-// approved tag nor as an observation), offered as a searchable dropdown.
+// The admin-exposed default tags not yet drafted as an observation row,
+// offered as a searchable dropdown. Keys with an approved value stay
+// selectable so a user can propose a corrected value as a new, pending
+// observation; only keys already drafted below are hidden.
 // The dropdown shows the readable label; the raw key is the value that is
 // added as an observation row. Searching matches both.
 const suggestedObservationOptions = computed(() => {
   if (!auth.canEdit) {
     return []
   }
-  const used = new Set([...props.approvedRows, ...rows.value].map((row) => row.key.trim()))
+  const used = new Set(rows.value.map((row) => row.key.trim()))
   return observationChoices.value
     .filter((entry) => !used.has(entry.key))
     .map((entry) => ({ key: entry.key, label: tagKeyLabels.label(entry.key) }))

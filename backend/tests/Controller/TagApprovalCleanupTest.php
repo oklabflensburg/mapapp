@@ -17,7 +17,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Approving a tag on a node or relation supersedes unapproved tags with the
  * same key on that same node or relation, and approves the value only
  * there: the same value on other nodes or relations keeps its own pending
- * state.
+ * state. Approving an observation also supersedes other observations of
+ * the same key on the identical range — including a previously approved
+ * one, so approving a correction replaces the old value.
  */
 final class TagApprovalCleanupTest extends WebTestCase
 {
@@ -351,6 +353,60 @@ final class TagApprovalCleanupTest extends WebTestCase
         self::assertTrue($manager->find(NodeGroupTag::class, $approved->getId())->isApproved());
         self::assertNotNull($manager->find(NodeGroup::class, $groups[0]->getId()));
         self::assertNull($manager->find(NodeGroup::class, $groups[1]->getId()));
+    }
+
+    public function testApprovingCorrectionReplacesApprovedValueOnSameRange(): void
+    {
+        $identity = bin2hex(random_bytes(8));
+        $client = static::createClient();
+        $manager = static::getContainer()->get('doctrine')->getManager();
+        $editor = $this->createUser('tag-approval-correction-editor@example.test', ['editor']);
+        $otherEditor = $this->createUser('tag-approval-correction-other@example.test', ['editor']);
+
+        // A corrected observation is a new relation with the same key on the
+        // same range: the approved asphalt observation and the pending
+        // cobblestone correction here, plus an approved surface observation
+        // on another range that must keep its value.
+        $rangeNodes = [$this->createNode('tag-approval-correction-a-'.$identity), $this->createNode('tag-approval-correction-b-'.$identity)];
+        $otherRangeNodes = [$this->createNode('tag-approval-correction-other-a-'.$identity), $this->createNode('tag-approval-correction-other-b-'.$identity)];
+        $groups = [];
+        foreach ([[$editor, $rangeNodes], [$otherEditor, $rangeNodes], [$editor, $otherRangeNodes]] as $index => [$author, $nodes]) {
+            $group = new NodeGroup();
+            $group->setCreatedByUser($author);
+            $manager->persist($group);
+            foreach ($nodes as $position => $node) {
+                $member = new \App\Entity\NodeGroupMember($group, $node, $position);
+                $manager->persist($member);
+                $group->getMembers()->add($member);
+            }
+            $groups[$index] = $group;
+        }
+        $manager->flush();
+        foreach ($groups as $created) {
+            $this->groupIds[] = $created->getId();
+        }
+
+        $approvedOld = $this->createRelationTag($groups[0], 'surface', 'asphalt-'.$identity, true, $editor);
+        $correction = $this->createRelationTag($groups[1], 'surface', 'cobblestone-'.$identity, false, $otherEditor);
+        $approvedOtherRange = $this->createRelationTag($groups[2], 'surface', 'gravel-'.$identity, true, $editor);
+        $manager->flush();
+
+        $client->loginUser($this->createUser('tag-approval-correction-admin@example.test', ['admin']));
+        $this->approveGroupTag($client, $correction);
+
+        $manager->clear();
+
+        // The correction publishes and replaces the old approved value: its
+        // relation lost the only tag and is removed with the observation
+        // (R1). The same key on a different range keeps its approved value.
+        $published = $manager->find(NodeGroupTag::class, $correction->getId());
+        self::assertTrue($published->isApproved());
+        self::assertSame(['surface=cobblestone-'.$identity], $this->groupTagSummaries($manager->find(NodeGroup::class, $groups[1]->getId())));
+        self::assertNull($manager->find(NodeGroupTag::class, $approvedOld->getId()));
+        self::assertNull($manager->find(NodeGroup::class, $groups[0]->getId()));
+        $kept = $manager->find(NodeGroupTag::class, $approvedOtherRange->getId());
+        self::assertTrue($kept->isApproved());
+        self::assertSame(['surface=gravel-'.$identity], $this->groupTagSummaries($manager->find(NodeGroup::class, $groups[2]->getId())));
     }
 
     public function testAdminTaggingNodeRemovesUnapprovedTagsWithSameKey(): void
