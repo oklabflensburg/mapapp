@@ -238,4 +238,20 @@ class Node
         $this->parent = $parent;
         $parent->children->add($this);
     }
+
+    /**
+     * Internal: the parent node is being deleted. Mirrors the database's
+     * ON DELETE SET NULL on nodes.parent_id so the in-memory entity stays in
+     * sync with the row. Not a user-facing re-parent operation: setParent
+     * keeps its one-parent rule.
+     */
+    public function detachParent(): void
+    {
+        if ($this->parent === null) {
+            return;
+        }
+
+        $this->parent->children->removeElement($this);
+        $this->parent = null;
+    }
 }
