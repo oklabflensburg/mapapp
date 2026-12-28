@@ -50,7 +50,7 @@ The change: **one observation = one node relation.** Each observation — a stre
 - Editing an observation means editing its value or its range — never another observation's state.
 
 ### R5 — Visibility, approval and supersession per observation
-- Unapproved observation relations are visible only to their creator; approved ones to everyone (including anonymous), exactly mirroring today's per-tag rules.
+- Unapproved observation relations are visible only to their creator and to admins (who review the pending observations on the map); approved ones to everyone (including anonymous), otherwise mirroring today's per-tag rules.
 - Admin approval publishes the one observation; admins still self-approve their own saves on that relation only.
 - Supersession narrows to the same observation identity: approving an observation removes other unapproved observations with the **same key on the same range** (identical ordered members on the same parent way). An unapproved same-key observation with a *different* range is never removed.
 - Approval no longer approves/locks anything but the observation's own relation (the former cross-section freeze per relation disappears with the composite).
@@ -93,7 +93,7 @@ The change: **one observation = one node relation.** Each observation — a stre
 - **AC4 (R3):** Given the new grammar, `sidewalk.left.surface=asphalt` saves; the obsolete indexed shape `sidewalk.left.1.surface` is rejected as malformed with 422.
 - **AC5 (R2/R6):** Given a point observation, a one-member relation saves and renders without a corridor area; a zero-member observation save is rejected.
 - **AC6 (R6):** Given a way observation relation anchored on a way without a `highway` tag (or with an empty vocabulary), saving any key is rejected (vocabulary rule unchanged).
-- **AC7 (R5):** An editor's unapproved observation is invisible to others; after an admin approves it, everyone sees it. Approving `surface=asphalt` on range A–B removes another editor's pending `surface=*` only if its range is also exactly A–B; a pending `surface=paving_stones` on B–C survives.
+- **AC7 (R5):** An editor's unapproved observation is invisible to other editors (admins see it for review on the map); after an admin approves it, everyone sees it. Approving `surface=asphalt` on range A–B removes another editor's pending `surface=*` only if its range is also exactly A–B; a pending `surface=paving_stones` on B–C survives.
 - **AC8 (R7):** The admin pending list shows one row per pending observation; approve/decline publish or remove exactly that observation; no mapping-target select and no merge action exist anymore.
 - **AC9 (R8):** A preference matches a route corridor only within the range of the approving observation whose value matches an approved observation's value on that corridor.
 - **AC10 (R9):** After the content reset, no multi-tag relations or four-segment aspect keys exist; fresh saves only appear under the new contract.

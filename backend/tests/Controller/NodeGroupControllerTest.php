@@ -335,6 +335,34 @@ final class NodeGroupControllerTest extends WebTestCase
         self::assertTrue($listed['approved']);
     }
 
+    public function testAdminSeesOtherUsersPendingObservations(): void
+    {
+        $client = static::createClient();
+        $editor = $this->createUser(self::EDITOR_EMAIL, ['editor']);
+        $admin = $this->createUser('admin@example.test', ['admin']);
+
+        $client->loginUser($editor);
+        $group = $this->save($client, [
+            'members' => [$this->memberPayload(), $this->memberPayload()],
+            'tags' => [['key' => 'surface', 'value' => 'cobblestone']],
+        ], 201);
+
+        // The admin reviews pending observations on the map, so the list
+        // must carry them even before approval.
+        $client->loginUser($admin);
+        $client->request('GET', '/api/node-groups');
+        self::assertResponseIsSuccessful();
+        $list = json_decode((string) $client->getResponse()->getContent(), true);
+        $matching = array_values(array_filter(
+            $list,
+            static fn (array $entry): bool => $entry['id'] === $group['id'],
+        ));
+        self::assertCount(1, $matching);
+        self::assertSame([['key' => 'surface', 'value' => 'cobblestone']], $matching[0]['observations']);
+        self::assertSame([['key' => 'surface', 'value' => 'cobblestone']], $matching[0]['tags']);
+        self::assertFalse($matching[0]['approved']);
+    }
+
     private function setGroupTagApproval(int $groupId, string $key, string $value, bool $approved): void
     {
         $entityManager = static::getContainer()->get('doctrine')->getManager();

@@ -169,6 +169,8 @@ final class NodeGroupManager
     /**
      * A relation without a single approved tag is still pending review, so
      * only the user who created it sees it listed — mirroring the node rule.
+     * Admins see every relation, so the map also shows the observations
+     * awaiting their review.
      */
     private function groupIsVisible(NodeGroup $group, ?User $user): bool
     {
@@ -178,7 +180,11 @@ final class NodeGroupManager
             }
         }
 
-        return $user !== null && $group->getCreatedByUser() === $user;
+        if ($user === null) {
+            return false;
+        }
+
+        return $this->currentUserIsAdmin() || $group->getCreatedByUser() === $user;
     }
 
     private function resolveMember(?int $id, ?string $providerNodeId, ?float $latitude, ?float $longitude): Node
@@ -377,6 +383,8 @@ final class NodeGroupManager
             return true;
         }
 
-        return $user !== null && $groupTag->getCreatedByUser() === $user;
+        // Pending observations are the creator's alone — except for admins,
+        // who review them on the map.
+        return $user !== null && ($this->currentUserIsAdmin() || $groupTag->getCreatedByUser() === $user);
     }
 }
