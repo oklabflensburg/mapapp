@@ -309,6 +309,50 @@ final class TagApprovalCleanupTest extends WebTestCase
         self::assertFalse($manager->find(NodeGroupTag::class, $gravelOtherRange->getId())->isApproved());
     }
 
+    public function testApprovingObservationRemovesTheSupersededEmptiedRelation(): void
+    {
+        $identity = bin2hex(random_bytes(8));
+        $client = static::createClient();
+        $manager = static::getContainer()->get('doctrine')->getManager();
+        $editor = $this->createUser('tag-approval-emptied-editor@example.test', ['editor']);
+        $otherEditor = $this->createUser('tag-approval-emptied-other@example.test', ['editor']);
+        // Two editors observe the same key over the same range (one relation
+        // each), so approving one supersedes the other's pending observation.
+        $rangeNodes = [$this->createNode('tag-approval-emptied-a-'.$identity), $this->createNode('tag-approval-emptied-b-'.$identity)];
+        $groups = [];
+        foreach ([$editor, $otherEditor] as $author) {
+            $group = new NodeGroup();
+            $group->setCreatedByUser($author);
+            $manager->persist($group);
+            foreach ($rangeNodes as $position => $node) {
+                $member = new \App\Entity\NodeGroupMember($group, $node, $position);
+                $manager->persist($member);
+                $group->getMembers()->add($member);
+            }
+            $groups[] = $group;
+        }
+        $manager->flush();
+        foreach ($groups as $created) {
+            $this->groupIds[] = $created->getId();
+        }
+        $approved = $this->createRelationTag($groups[0], 'surface', 'asphalt-'.$identity, false, $editor);
+        $this->createRelationTag($groups[1], 'surface', 'cobblestone-'.$identity, false, $otherEditor);
+        $manager->flush();
+
+        $client->loginUser($this->createUser('tag-approval-emptied-admin@example.test', ['admin']));
+        $this->approveGroupTag($client, $approved);
+
+        $manager->clear();
+
+        // The approved relation publishes; the superseded relation lost its
+        // only tag and is removed with its observation (R1), so it cannot
+        // linger as an empty pending line on the map. Members stay — they are
+        // shared with the approved relation here.
+        self::assertTrue($manager->find(NodeGroupTag::class, $approved->getId())->isApproved());
+        self::assertNotNull($manager->find(NodeGroup::class, $groups[0]->getId()));
+        self::assertNull($manager->find(NodeGroup::class, $groups[1]->getId()));
+    }
+
     public function testAdminTaggingNodeRemovesUnapprovedTagsWithSameKey(): void
     {
         $identity = bin2hex(random_bytes(8));

@@ -159,6 +159,14 @@ final class TagCrudController extends AbstractCrudController
                 $this->entityManager->remove($other);
             }
         }
+        // Removing an observation removes its relation (R1): a relation left
+        // without any tag and without a name carries no content, yet would
+        // still be listed for its creator and admins and render as a pending
+        // line covering approved observations on the same range. Named
+        // relations survive as naming-only relations.
+        if ($entry instanceof NodeGroupTag && $entry->getGroup()->getName() === null && $entry->getGroup()->getGroupTags()->isEmpty()) {
+            $this->entityManager->remove($entry->getGroup());
+        }
         $this->entityManager->flush();
 
         return $this->redirectAfterApproval($request);

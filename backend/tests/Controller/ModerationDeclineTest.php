@@ -83,6 +83,36 @@ final class ModerationDeclineTest extends WebTestCase
         yield 'area' => [true];
     }
 
+    public function testDecliningTheOnlyObservationOfANamelessRelationRemovesIt(): void
+    {
+        $client = static::createClient();
+        $editor = $this->createUser('decline-nameless-editor@example.test', ['editor']);
+        $admin = $this->createUser('decline-nameless-admin@example.test', ['admin']);
+        $manager = static::getContainer()->get('doctrine')->getManager();
+
+        // An observation relation without a name carries nothing but its
+        // observation; declining that observation must not leave the empty
+        // relation behind as a pending line on the map (R1).
+        $scope = new NodeGroup();
+        $scope->setCreatedByUser($editor);
+        $manager->persist($scope);
+        $manager->flush();
+        $this->objects[] = [NodeGroup::class, $scope->getId()];
+        $entry = $this->observation($scope, $this->tag(), $editor);
+
+        $client->loginUser($admin);
+        $url = '/admin/node-group-tag/'.$entry->getId().'/decline';
+        $form = $client->request('GET', '/admin/pending-relation-observation/'.$scope->getId().'/edit')
+            ->filter('form[action="'.$url.'"]')->form();
+        $client->submit($form);
+        self::assertResponseRedirects();
+
+        $manager = static::getContainer()->get('doctrine')->getManager();
+        $manager->clear();
+        self::assertNull($manager->find(NodeGroupTag::class, $entry->getId()));
+        self::assertNull($manager->find(NodeGroup::class, $scope->getId()));
+    }
+
     #[DataProvider('tagKinds')]
     public function testDecliningTagDeletesOnlyGroupedPendingObservationsHere(bool $area): void
     {

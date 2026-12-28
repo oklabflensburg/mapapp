@@ -113,6 +113,15 @@ final class TagApprovalListener
             $candidateGroup = $candidate->getGroup();
             $candidateGroup->getGroupTags()->removeElement($candidate);
             $entityManager->remove($candidate);
+            // Supersession removes the observation, and removing an
+            // observation removes its relation (R1): a relation left
+            // without any tag and without a name carries no content, yet
+            // would still be listed for its creator and admins and render
+            // as a pending line covering the observation that superseded
+            // it. Named relations survive as naming-only relations.
+            if ($candidateGroup->getName() === null && $candidateGroup->getGroupTags()->isEmpty()) {
+                $entityManager->remove($candidateGroup);
+            }
         }
     }
 
