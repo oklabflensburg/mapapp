@@ -767,9 +767,11 @@ onMounted(() => {
   void loadOsmFeatures()
   void userNodes.load()
   void nodeGroups.load()
-  // Live map updates: node approvals publish on the Mercure hub and trigger
-  // a reload of the user nodes in every connected client.
+  // Live map updates: node and relation approvals publish on the Mercure
+  // hub and trigger a reload of the user nodes and node relations in every
+  // connected client.
   userNodes.subscribeToUpdates()
+  nodeGroups.subscribeToUpdates()
 
   // The view always starts on Flensburg and is never re-centered onto the
   // visitor's position; only the locate button can move it onto a fix, and

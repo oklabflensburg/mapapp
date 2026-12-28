@@ -62,6 +62,11 @@ export const useNodeGroupsStore = defineStore('nodeGroups', () => {
   const saveFailed = ref(false)
   const saveConflict = ref(false)
 
+  // Topic the backend publishes node group approval updates to (Mercure hub).
+  const NODE_GROUP_UPDATES_TOPIC = 'https://accessapp/node-groups'
+  let updateSource: EventSource | null = null
+  let reloadTimer: ReturnType<typeof setTimeout> | null = null
+
   // Relations containing the node, indexed by its provider identity so a
   // selected node or OSM feature shows the relations it belongs to.
   const byMember = computed(() => {
@@ -142,5 +147,34 @@ export const useNodeGroupsStore = defineStore('nodeGroups', () => {
     }
   }
 
-  return { groups, byMember, saving, loadFailed, saveFailed, saveConflict, load, save, remove }
+  // Listens for server-side relation updates: when an observation is
+  // approved, the backend publishes on the Mercure hub and connected
+  // clients refetch instead of waiting for the next manual reload. The
+  // event only announces which relation changed; the refetch applies
+  // per-user visibility rules — and picks up relations superseded by the
+  // approval in the same flush.
+  function subscribeToUpdates(): void {
+    if (updateSource) {
+      return
+    }
+    try {
+      updateSource = new EventSource(`/.well-known/mercure?topic=${encodeURIComponent(NODE_GROUP_UPDATES_TOPIC)}`)
+    } catch (error) {
+      console.warn('Failed to subscribe to node group updates', error)
+      return
+    }
+    updateSource.onmessage = () => {
+      // Approvals can arrive in bursts; one debounced reload covers them.
+      if (reloadTimer) {
+        clearTimeout(reloadTimer)
+      }
+      reloadTimer = setTimeout(() => {
+        reloadTimer = null
+        void load()
+      }, 250)
+    }
+    // EventSource reconnects on its own after connection errors.
+  }
+
+  return { groups, byMember, saving, loadFailed, saveFailed, saveConflict, load, save, remove, subscribeToUpdates }
 })
