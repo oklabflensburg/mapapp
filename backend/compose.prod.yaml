@@ -15,5 +15,12 @@ services:
     environment:
       APP_ENV: prod
       APP_SECRET: ${APP_SECRET}
+      # nginx on the docker host reaches php via the published port; the source
+      # IP seen in-container is the bridge gateway (currently 172.19.0.1).
+      # Without this, Symfony does not honor X-Forwarded-Proto and believes it
+      # runs on plain http, which breaks the same-origin CSRF origin check for
+      # https browsers, generates http:// redirects and drops the Secure cookie
+      # flag. Override via SYMFONY_TRUSTED_PROXIES if the subnet ever changes.
+      SYMFONY_TRUSTED_PROXIES: ${SYMFONY_TRUSTED_PROXIES:-172.19.0.1}
       MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
       MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
